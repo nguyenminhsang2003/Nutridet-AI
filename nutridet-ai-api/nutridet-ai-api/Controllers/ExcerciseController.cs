@@ -1,6 +1,5 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using nutridet_ai_api.Models;
 using nutridet_ai_api.Repositories.IRepositories;
 using nutridet_ai_api.Services.IService;
 
@@ -12,46 +11,64 @@ namespace nutridet_ai_api.Controllers
     {
         private readonly IOutputNutritionExcerciseService _outputNutritionExcerciseService;
         private readonly IOutputNutritionRepository _outputNutritionRepository;
-        public ExcerciseController(IOutputNutritionExcerciseService outputNutritionExcerciseService,
-                                    IOutputNutritionRepository outputNutritionRepository)
+
+        public ExcerciseController(
+            IOutputNutritionExcerciseService outputNutritionExcerciseService,
+            IOutputNutritionRepository outputNutritionRepository)
         {
             _outputNutritionExcerciseService = outputNutritionExcerciseService;
             _outputNutritionRepository = outputNutritionRepository;
         }
         [Authorize]
         [HttpPost("create-excercise")]
-        public async Task<IActionResult> CreateExcercise([FromQuery] int scanImageId, [FromQuery] int OutputNutritionId)
+        public async Task<IActionResult> CreateExcercise([FromQuery] int scanImageId, [FromQuery] int outputNutritionId)
         {
-            if (scanImageId <=0 || OutputNutritionId <= 0)
+            if (scanImageId <= 0 || outputNutritionId <= 0)
             {
-                return BadRequest(new { message = "OutputNutritionId and scanImageId not valid." });
+                return BadRequest(new { message = "outputNutritionId and scanImageId are invalid" });
             }
 
-            var outputNutrition = await _outputNutritionRepository.GetOutputNutritionsByIdAsync(OutputNutritionId);
-            if (outputNutrition == null)
+            var userIdClaim = User.FindFirst("userId")?.Value;
+            if (!int.TryParse(userIdClaim, out var userId) || userId <= 0)
             {
-                return BadRequest(new { message = "outputNutrition not exit." });
+                return Unauthorized(new { message = "userId is invalid" });
             }
 
-            var listExcercise = await _outputNutritionExcerciseService.CreateExercisesAsync(scanImageId, OutputNutritionId);
+            var outputNutrition = await _outputNutritionRepository.GetOutputNutritionsByIdAsync(outputNutritionId, userId);
+            if (outputNutrition == null || outputNutrition.ScanImageId != scanImageId)
+            {
+                return NotFound(new { message = "output nutrition is not found" });
+            }
+
+            var listExcercise = await _outputNutritionExcerciseService.CreateExercisesAsync(
+                scanImageId,
+                outputNutritionId,
+                userId);
+
             return Ok(listExcercise);
         }
+
         [Authorize]
         [HttpPatch("update-isDone")]
         public async Task<IActionResult> ChangeIsDone([FromQuery] int outputNutritionExcerciseId)
         {
-            if(outputNutritionExcerciseId <= 0)
+            if (outputNutritionExcerciseId <= 0)
             {
-                return BadRequest(new { message = "OutputNutritionId and scanImageId not valid." });
+                return BadRequest(new { message = "outputNutritionExcerciseId is invalid" });
             }
-            if (!await _outputNutritionExcerciseService.ChangeIsDoneAsync(outputNutritionExcerciseId))
+
+            var userIdClaim = User.FindFirst("userId")?.Value;
+            if (!int.TryParse(userIdClaim, out var userId) || userId <= 0)
             {
-                return BadRequest(new { message = "Can not update." });
+                return Unauthorized(new { message = "userId is invalid" });
             }
-            else
+
+            if (!await _outputNutritionExcerciseService.ChangeIsDoneAsync(outputNutritionExcerciseId, userId))
             {
-                return Ok(new { message = "Update successfull." });
+                return NotFound(new { message = "exercise is not found" });
             }
+
+            return Ok(new { message = "Update successful" });
         }
     }
 }

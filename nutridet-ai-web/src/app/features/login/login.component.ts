@@ -5,6 +5,10 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../../environments/environment';
 
+interface LoginResponse {
+  token: string;
+}
+
 @Component({
   selector: 'app-login',
   standalone: true,
@@ -13,51 +17,37 @@ import { environment } from '../../../environments/environment';
   styleUrls: ['./login.component.css']
 })
 export class LoginComponent {
+  email = '';
+  password = '';
+  error = '';
+  isLoading = false;
 
-  email: string = '';
-  password: string = '';
-  error: string = '';
-  isLoading: boolean = false;
+  constructor(private readonly http: HttpClient, private readonly router: Router) {}
 
-  constructor(
-    private http: HttpClient,
-    private router: Router
-  ) {}
-
-  login() {
+  login(): void {
     this.error = '';
-
     if (!this.email || !this.password) {
       this.error = 'Vui lòng nhập đầy đủ thông tin';
       return;
     }
 
     this.isLoading = true;
-
-    this.http.post<{ token: string }>(
-      `${environment.apiUrl}/login`,
-      {
-        email: this.email,
-        password: this.password
-      }
-    ).subscribe({
-      next: (res) => {
-        localStorage.setItem('token', res.token);
+    this.http.post<LoginResponse>(`${environment.apiUrl}/login`, {
+      email: this.email,
+      password: this.password
+    }).subscribe({
+      next: (response) => {
+        localStorage.setItem('token', response.token);
         this.email = '';
         this.password = '';
+        this.isLoading = false;
         this.router.navigate(['/']);
       },
-      error: (err) => {
-        if (err.status === 401) {
-          this.error = 'Sai tài khoản hoặc mật khẩu';
-        } else {
-          this.error = 'Có lỗi xảy ra, thử lại sau';
-        }
-
+      error: (err: { status?: number }) => {
+        this.error = err.status === 401
+          ? 'Sai tài khoản hoặc mật khẩu'
+          : 'Có lỗi xảy ra, thử lại sau';
         this.password = '';
-        this.isLoading = false;
-      },
-      complete: () => {
         this.isLoading = false;
       }
     });

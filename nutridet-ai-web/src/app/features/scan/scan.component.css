@@ -62,6 +62,15 @@ body {
   border: 1px solid #e5e7eb;
 }
 
+.confirmation-box {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid #f59e0b;
+  border-radius: 8px;
+  background: #fffbeb;
+  color: #92400e;
+}
+
 /* TABLE */
 .table-container {
   margin-top: 15px;
@@ -87,4 +96,24 @@ td {
 
 tr:hover {
   background: #f3f4f6;
+}
+
+.confirmation-box label,
+.confirmation-box input,
+.confirmation-box select {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.confirmation-box input,
+.confirmation-box select {
+  padding: 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+}
+
+.error {
+  color: #b91c1c;
+  margin-top: 10px;
 }

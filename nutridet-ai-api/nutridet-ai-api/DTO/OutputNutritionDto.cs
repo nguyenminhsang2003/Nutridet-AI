@@ -11,5 +11,19 @@
         public decimal? fiberG { get; set; }
         public decimal? sodiumMg { get; set; }
         public decimal? cholesterolMg { get; set; }
+
+        public void Validate()
+        {
+            var values = new[]
+            {
+                energyKcal, carbohydrateG, sugarG, proteinG, fatG,
+                saturatedFatG, fiberG, sodiumMg, cholesterolMg
+            };
+
+            if (values.Any(value => value < 0))
+            {
+                throw new InvalidOperationException("Nutrition values cannot be negative.");
+            }
+        }
     }
 }

@@ -13,11 +13,22 @@ namespace nutridet_ai_api.Repositories
             _context = context;
         }
 
-        public async Task<bool> ChangeIsDoneAsync(int OutputNutritionExcerciseId)
+        public async Task<bool> ChangeIsDoneAsync(int outputNutritionExcerciseId, int userId)
         {
-            var exitExcercise = await GetOutputNutritionExcerciseByIdAsync(OutputNutritionExcerciseId);
-            if(exitExcercise == null) return false;
-            exitExcercise.IsDone = !exitExcercise.IsDone;
+            var exercise = await _context.OutputNutritionExcercises
+                .Include(x => x.OutputNutrition)
+                .ThenInclude(x => x.ScanImage)
+                .FirstOrDefaultAsync(x =>
+                    x.Id == outputNutritionExcerciseId &&
+                    x.OutputNutrition.ScanImage.UserId == userId &&
+                    !x.OutputNutrition.ScanImage.IsDelete);
+
+            if (exercise == null)
+            {
+                return false;
+            }
+
+            exercise.IsDone = !exercise.IsDone;
             await _context.SaveChangesAsync();
             return true;
         }

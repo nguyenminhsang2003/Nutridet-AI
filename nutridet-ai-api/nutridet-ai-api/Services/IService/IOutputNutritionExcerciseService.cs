@@ -5,7 +5,7 @@ namespace nutridet_ai_api.Services.IService
 {
     public interface IOutputNutritionExcerciseService
     {
-        Task<List<OutputNutritionExcerciseDto>> CreateExercisesAsync(int scanImageId, int OutputNutritionId);
-        Task<bool> ChangeIsDoneAsync(int id);
+        Task<List<OutputNutritionExcerciseDto>> CreateExercisesAsync(int scanImageId, int outputNutritionId, int userId);
+        Task<bool> ChangeIsDoneAsync(int id, int userId);
     }
 }

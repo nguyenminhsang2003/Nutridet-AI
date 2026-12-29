@@ -1,28 +1,29 @@
-## nutridet-ai-mobile – Mobile App cho NutriDebt AI
+# NutriDet Mobile
 
-### 1. Mục đích
+Thư mục placeholder cho client Flutter tương lai.
 
-- Mang trải nghiệm NutriDebt AI lên thiết bị di động với trọng tâm:
-  - **Scan nhanh bằng camera** (chụp món ăn/đồ uống).
-  - Xem “hóa đơn sức khỏe” ngay sau khi chụp.
-  - Theo dõi nợ sức khỏe hằng ngày ở mọi nơi.
+## Trạng thái
 
-### 2. Trạng thái hiện tại
+Hiện chưa có source app iOS/Android/Web trong thư mục này.
 
-- Chưa khởi tạo project mobile (chưa có code ứng dụng).
-- Đây là nơi sẽ chứa source cho app iOS/Android trong tương lai.
+## Quyết định hiện tại
 
-### 3. Định hướng công nghệ (dự kiến)
+- Tiếp tục ổn định ASP.NET Core backend và Angular Web trước.
+- Flutter chỉ bắt đầu sau khi API v1, migration, test và Agent MVP ổn định.
+- Không tạo mobile client riêng dùng API contract khác.
+- Flutter sau này dùng chung API v1 và các DTO/contract đã công bố.
 
-- **Lựa chọn 1**: React Native (dễ chia sẻ logic với web nếu dùng React).
-- **Lựa chọn 2**: Flutter (UI đẹp, đa nền tảng).
+## Phạm vi prototype tương lai
 
-### 4. Gợi ý bước tiếp theo
+1. Camera/upload ảnh.
+2. Health Invoice.
+3. Nutrition confirmation.
+4. Daily Ledger.
+5. Scan history.
 
-- Chọn stack (React Native hoặc Flutter).
-- Khởi tạo project mobile bên trong thư mục này.
-- Tạo luồng cơ bản:
-  - Màn hình mở camera/chọn ảnh.
-  - Gửi ảnh tới `nutridet-ai-api`.
-  - Màn hình hiển thị Health Invoice.
-  - Màn hình lịch sử / Daily Health Debt (phiên bản tối giản).
+## Điều kiện bắt đầu
+
+- API v1 ổn định.
+- Authentication/ownership ổn định.
+- Backend có test và runtime verification.
+- Có quyết định rõ giữa Flutter Web + mobile hoặc Angular Web + Flutter mobile.

@@ -1,5 +1,4 @@
 <div class="upload-container">
-
   <div class="card">
     <h2>📸 Phân tích dinh dưỡng</h2>
 
@@ -13,41 +12,92 @@
       <img [src]="imagePreview" alt="Preview">
     </div>
 
-    <button *ngIf="imagePreview" (click)="save()" class="btn success">
-      Phân tích ảnh
+    <button *ngIf="imagePreview" (click)="save()" class="btn success" [disabled]="loading">
+      {{ loading ? 'Đang phân tích...' : 'Phân tích ảnh' }}
     </button>
 
-    <div *ngIf="resultText" class="result-box">
-      <h4>Kết quả phân tích</h4>
-      <pre>{{ resultText | json }}</pre>
+    <p *ngIf="loading">Đang phân tích ảnh...</p>
+    <p *ngIf="error" class="error">{{ error }}</p>
+
+    <div *ngIf="result" class="result-box">
+      <h4>Health Invoice</h4>
+      <p>Trạng thái: <strong>{{ result.status }}</strong></p>
+
+      <div *ngIf="result.status === 'needs_confirmation'" class="confirmation-box">
+        <strong>Cần bổ sung thông tin trước khi tính hóa đơn.</strong>
+        <p *ngIf="result.processing.missingFields.length">
+          Thiếu: {{ result.processing.missingFields.join(', ') }}
+        </p>
+        <p *ngIf="result.processing.assumptions.length">
+          Giả định: {{ result.processing.assumptions.join('; ') }}
+        </p>
+
+        <label for="confirmation-decision">Quyết định</label>
+        <select id="confirmation-decision" [(ngModel)]="confirmationDecision">
+          <option value="confirm">Xác nhận và tính tiếp</option>
+          <option value="reject">Từ chối kết quả</option>
+        </select>
+
+        <ng-container *ngIf="confirmationDecision === 'confirm'">
+          <label>Năng lượng (kcal)</label>
+          <input type="number" [(ngModel)]="confirmationNutrition.energyKcal" min="0">
+          <label>Carbohydrate (g)</label>
+          <input type="number" [(ngModel)]="confirmationNutrition.carbohydrateG" min="0">
+          <label>Đường (g)</label>
+          <input type="number" [(ngModel)]="confirmationNutrition.sugarG" min="0">
+          <label>Protein (g)</label>
+          <input type="number" [(ngModel)]="confirmationNutrition.proteinG" min="0">
+          <label>Chất béo (g)</label>
+          <input type="number" [(ngModel)]="confirmationNutrition.fatG" min="0">
+          <label>Chất béo bão hòa (g)</label>
+          <input type="number" [(ngModel)]="confirmationNutrition.saturatedFatG" min="0">
+          <label>Chất xơ (g)</label>
+          <input type="number" [(ngModel)]="confirmationNutrition.fiberG" min="0">
+          <label>Natri (mg)</label>
+          <input type="number" [(ngModel)]="confirmationNutrition.sodiumMg" min="0">
+          <label>Cholesterol (mg)</label>
+          <input type="number" [(ngModel)]="confirmationNutrition.cholesterolMg" min="0">
+        </ng-container>
+
+        <button class="btn warning" (click)="submitConfirmation()" [disabled]="confirmationLoading">
+          {{ confirmationLoading ? 'Đang gửi...' : (confirmationDecision === 'confirm' ? 'Xác nhận' : 'Từ chối') }}
+        </button>
+        <p *ngIf="confirmationError" class="error">{{ confirmationError }}</p>
+      </div>
+
+      <div *ngIf="result.status === 'failed'" class="error">
+        Phân tích thất bại: {{ result.processing.failureReason || 'Không rõ nguyên nhân' }}
+      </div>
+
+      <ng-container *ngIf="result.status === 'completed'">
+        <p>Calories: {{ result.nutrition?.energyKcal ?? 0 }}</p>
+        <p>Đường: {{ result.nutrition?.sugarG ?? 0 }}g</p>
+        <p>Viên đường: {{ result.debt?.sugarCubes ?? 0 }}</p>
+        <p>Phút vận động: {{ result.debt?.workoutMinutes ?? 0 }}</p>
+        <p>Health score: {{ result.debt?.healthDamageScore ?? 0 }}</p>
+        <p>Mức: {{ result.debt?.feedbackLevel ?? 'unknown' }}</p>
+        <p>Rule: {{ result.debt?.ruleVersion ?? 'unknown' }}</p>
+      </ng-container>
     </div>
 
-    <button *ngIf="resultText" (click)="makeExcercise()" class="btn warning">
-      Tạo bài tập
-    </button>
-
-    <div *ngIf="resultExcercise" class="table-container">
+    <div *ngIf="result?.exercises?.length" class="table-container">
+      <h4>Bài tập quy đổi</h4>
       <table>
         <thead>
-          <tr>
-            <th>Bài tập</th>
-            <th>Khối lượng</th>
-            <th>Đơn vị</th>
-          </tr>
+          <tr><th>Bài tập</th><th>Khối lượng</th><th>Đơn vị</th></tr>
         </thead>
         <tbody>
-          <tr *ngFor="let e of resultExcercise">
-            <td>{{ e.excercise }}</td>
-            <td>{{ e.excerciseValue }}</td>
-            <td>{{ e.unit }}</td>
+          <tr *ngFor="let exercise of (result?.exercises ?? [])">
+            <td>{{ exercise.excercise }}</td>
+            <td>{{ exercise.excerciseValue }}</td>
+            <td>{{ exercise.unit }}</td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <button *ngIf="resultExcercise" (click)="viewInvoke()" class="btn dark">
-      Xem hóa đơn
+    <button *ngIf="result?.status === 'completed'" (click)="viewInvoke()" class="btn dark">
+      Xem chi tiết
     </button>
-
   </div>
 </div>

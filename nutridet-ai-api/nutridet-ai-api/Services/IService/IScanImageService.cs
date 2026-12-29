@@ -6,9 +6,10 @@ namespace nutridet_ai_api.Services.IService
 {
     public interface IScanImageService
     {
-        Task<Object> ScanImageAsync(string imageBase64, int userId);
-        Task<ScanImage?> GetInvokeAsync(int scanImageId);
-        Task<List<ScanImage>> GetAllInvokeAsync(int userId, DateTime? startDate, DateTime? endDate, int? page, int? pageSize);
+        Task<HealthInvoiceDto> ScanImageAsync(string imageBase64, int userId);
+        Task<HealthInvoiceDto> ConfirmNutritionAsync(int scanImageId, int userId, NutritionConfirmationRequest request);
+        Task<HealthInvoiceDetailDto?> GetInvokeAsync(int scanImageId, int userId);
+        Task<PagedScanHistoryDto> GetAllInvokeAsync(int userId, DateTime? startDate, DateTime? endDate, int? page, int? pageSize);
 
     }
 }

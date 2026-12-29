@@ -16,6 +16,7 @@ namespace nutridet_ai_api.Models
         public DbSet<OutputNutritionVisual> OutputNutritionVisuals { get; set; }
         public DbSet<NutritionExcerciseRule> NutritionExcerciseRules { get; set; }
         public DbSet<OutputNutritionExcercise> OutputNutritionExcercises { get; set; }
+        public DbSet<DebtResult> DebtResults { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -28,7 +29,14 @@ namespace nutridet_ai_api.Models
             modelBuilder.Entity<OutputNutrition>()
                 .HasOne(x => x.ScanImage)
                 .WithOne(s => s.OutputNutrition)
-                .HasForeignKey<OutputNutrition>(o => o.ScanImageId);
+                .HasForeignKey<OutputNutrition>(o => o.ScanImageId)
+                .IsRequired();
+
+            // ScanImage.OutputNutrition is optional during processing/confirmation.
+            modelBuilder.Entity<ScanImage>()
+                .Navigation(s => s.OutputNutrition)
+                .IsRequired(false);
+
 
             modelBuilder.Entity<OutputNutritionVisual>()
                 .HasOne(x => x.OutputNutrition)
@@ -39,6 +47,18 @@ namespace nutridet_ai_api.Models
                 .HasOne(x => x.OutputNutrition)
                 .WithMany(u => u.OutputNutritionExcercises)
                 .HasForeignKey(x => x.OutputNutritionId);
+
+            modelBuilder.Entity<DebtResult>()
+                .HasOne(x => x.OutputNutrition)
+                .WithOne(x => x.DebtResult)
+                .HasForeignKey<DebtResult>(x => x.OutputNutritionId);
+
+            modelBuilder.Entity<DebtResult>()
+                .HasIndex(x => x.OutputNutritionId)
+                .IsUnique();
+
+            modelBuilder.Entity<DebtResult>()
+                .HasIndex(x => x.RuleVersion);
 
             
         }

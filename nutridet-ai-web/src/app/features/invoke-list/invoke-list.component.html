@@ -39,6 +39,7 @@
           <th>#</th>
           <th>Ảnh</th>
           <th>Ngày</th>
+          <th>Trạng thái</th>
           <th>Tỉ lệ hoàn thành</th>
           <th>Hành động</th>
         </tr>
@@ -49,15 +50,18 @@
           <td>{{i + 1}}</td>
 
           <td>
-            <img [src]="item.imageUrl" width="80" class="rounded">
+            <img *ngIf="item.imageUrl" [src]="item.imageUrl" width="80" class="rounded" alt="Ảnh món ăn">
+            <span *ngIf="!item.imageUrl">—</span>
           </td>
 
           <td>
             {{item.createdAt | date:'dd/MM/yyyy HH:mm'}}
           </td>
 
+          <td>{{ item.status }}</td>
+
           <td>
-            {{getCompletion(item)}}
+            {{getCompletion(item)}}%
           </td>
 
           <td>
@@ -69,7 +73,7 @@
         </tr>
 
         <tr *ngIf="invokes.length === 0">
-          <td colspan="5" class="text-center">Không có dữ liệu</td>
+          <td colspan="6" class="text-center">Không có dữ liệu</td>
         </tr>
       </tbody>
     </table>

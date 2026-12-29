@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
 
 namespace nutridet_ai_api.Models
 {
@@ -13,6 +14,7 @@ namespace nutridet_ai_api.Models
         public string? Email { get; set; }
 
         [MaxLength(255)]
+        [JsonIgnore]
         public string? Password { get; set; }
 
         [MaxLength(150)]

@@ -27,21 +27,44 @@ namespace nutridet_ai_api.Services
             _scanImageRepository = scanImageRepository;
         }
 
-        public async Task<List<OutputNutritionExcerciseDto>> CreateExercisesAsync(int scanImageId, int outputNutritionId)
+        public async Task<List<OutputNutritionExcerciseDto>> CreateExercisesAsync(int scanImageId, int outputNutritionId, int userId)
         {
-            if (scanImageId <= 0  && outputNutritionId <= 0)
+            if (scanImageId <= 0 || outputNutritionId <= 0 || userId <= 0)
             {
-                throw new NotImplementedException();
+                throw new ArgumentException("scanImageId, outputNutritionId and userId must be positive.");
             }
-            if (! await _scanImageRepository.ChangeDeleteAsync(scanImageId))
+
+            var outputNutrition = await _outputNutritionRepository.GetOutputNutritionsByIdAsync(outputNutritionId, userId);
+            if (outputNutrition == null || outputNutrition.ScanImageId != scanImageId)
             {
-                throw new NotImplementedException();
+                throw new KeyNotFoundException("Output nutrition was not found for the current user.");
             }
+
             var listResults = new List<OutputNutritionExcerciseDto>();
 
             var listNutritionExcerciseRule = await _nutritionExcerciseRuleReponsitory.GetAllNutritionExcerciseRuleAsync();
 
-            var outputNutrition = await _outputNutritionRepository.GetOutputNutritionsByIdAsync(outputNutritionId);
+            // The scan remains visible after exercise calculation. Soft-delete is a separate concern.
+            var scanImage = await _scanImageRepository.GetInvokeAsync(scanImageId, userId);
+            if (scanImage == null)
+            {
+                throw new KeyNotFoundException("Scan image was not found for the current user.");
+            }
+
+            // Avoid creating duplicate exercise rows if this operation is retried.
+            if (outputNutrition.OutputNutritionExcercises.Count > 0)
+            {
+                return outputNutrition.OutputNutritionExcercises.Select(item => new OutputNutritionExcerciseDto
+                {
+                    Id = item.Id,
+                    Nutrient = item.Nutrient,
+                    OriginalValue = item.OriginalValue,
+                    Excercise = item.Excercise,
+                    ExcerciseValue = item.ExcerciseValue,
+                    Unit = item.Unit,
+                    IsDone = item.IsDone
+                }).ToList();
+            }
 
             var outputNutritionDto = new OutputNutritionDto()
             {
@@ -83,19 +106,21 @@ namespace nutridet_ai_api.Services
                 var itemResult = await _outputNutritionExcerciseReponsitory.SaveOutputNutritionExcerciseAsync(outputNutritionExcercise);
                 listResults.Add(new OutputNutritionExcerciseDto()
                 {
+                    Id = itemResult.Id,
                     Nutrient = itemResult.Nutrient,
                     OriginalValue = itemResult.OriginalValue,
                     Excercise = itemResult.Excercise,
                     ExcerciseValue = itemResult.ExcerciseValue,
-                    Unit = itemResult.Unit
+                    Unit = itemResult.Unit,
+                    IsDone = itemResult.IsDone
                 });
             }
 
             return listResults;
         }
-        public async Task<bool> ChangeIsDoneAsync(int id)
+        public async Task<bool> ChangeIsDoneAsync(int id, int userId)
         {
-            return await _outputNutritionExcerciseReponsitory.ChangeIsDoneAsync(id);
+            return await _outputNutritionExcerciseReponsitory.ChangeIsDoneAsync(id, userId);
         }
     }
 }

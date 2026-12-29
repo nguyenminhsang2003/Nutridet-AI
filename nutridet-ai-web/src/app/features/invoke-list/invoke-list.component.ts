@@ -1,98 +1,75 @@
-import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { HttpClient, HttpParams } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { environment } from '../../../environments/environment';
+import { NutriDetApiService } from '../../core/services/nutridet-api.service';
+import { ScanHistoryFilter, ScanHistoryItem } from '../../core/models/api.models';
 
 @Component({
-    selector: 'app-invoke-list',
-    standalone: true,
-    imports: [CommonModule, FormsModule],
-    templateUrl: './invoke-list.component.html',
-    styleUrls: ['./invoke-list.component.css']
+  selector: 'app-invoke-list',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  templateUrl: './invoke-list.component.html',
+  styleUrls: ['./invoke-list.component.css']
 })
 export class InvokeListComponent implements OnInit {
+  private readonly api = inject(NutriDetApiService);
+  private readonly router = inject(Router);
 
-    invokes: any[] = [];
-    loading = false;
-    total: any;
+  invokes: ScanHistoryItem[] = [];
+  loading = false;
+  total = 0;
+  totalPages = 0;
+  filter: ScanHistoryFilter = { startDate: '', endDate: '', page: 1, pageSize: 10 };
 
-    filter = {
-        startDate: '',
-        endDate: '',
-        page: 1,
-        pageSize: 10
-    };
+  ngOnInit(): void {
+    this.loadData();
+  }
 
-    constructor(
-        private http: HttpClient,
-        private router: Router
-    ) { }
+  loadData(): void {
+    this.loading = true;
+    this.api.getScanHistory(this.filter).subscribe({
+      next: (response) => {
+        this.invokes = response.items ?? response.listInvoke ?? [];
+        this.total = response.totalItems ?? response.total ?? 0;
+        this.totalPages = response.totalPages ?? 0;
+        this.loading = false;
+      },
+      error: () => {
+        this.invokes = [];
+        this.total = 0;
+        this.totalPages = 0;
+        this.loading = false;
+      }
+    });
+  }
 
-    ngOnInit(): void {
-        this.loadData();
+  goDetail(id: number): void {
+    this.router.navigate(['/invoke', id]);
+  }
+
+  search(): void {
+    this.filter.page = 1;
+    this.loadData();
+  }
+
+  nextPage(): void {
+    if (this.totalPages > this.filter.page) {
+      this.filter.page++;
+      this.loadData();
     }
+  }
 
-    loadData() {
-        this.loading = true;
-
-        let params = new HttpParams()
-            .set('page', this.filter.page)
-            .set('pageSize', this.filter.pageSize);
-
-        if (this.filter.startDate) {
-            params = params.set('startDate', this.filter.startDate);
-        }
-
-        if (this.filter.endDate) {
-            params = params.set('endDate', this.filter.endDate);
-        }
-        this.http.post(
-            `${environment.apiUrl}/invoke/get-all-invoke`,
-            {},
-            { params }
-        ).subscribe({
-            next: (res: any) => {
-                this.invokes = res.listInvoke;
-                this.total = res.total;
-                this.loading = false;
-            },
-            error: () => {
-                this.invokes = [];
-                this.total = 0;
-                this.loading = false;
-            }
-        });
+  prevPage(): void {
+    if (this.filter.page > 1) {
+      this.filter.page--;
+      this.loadData();
     }
+  }
 
-    goDetail(id: number) {
-        this.router.navigate(['/invoke', id]);
-    }
-
-    search() {
-        this.filter.page = 1;
-        this.loadData();
-    }
-
-    nextPage() {
-        if (this.total == this.filter.pageSize) {
-            this.filter.page++;
-            this.loadData();
-        }
-    }
-
-    prevPage() {
-        if (this.filter.page > 1) {
-            this.filter.page--;
-            this.loadData();
-        }
-    }
-
-    getCompletion(item: any): number {
-        const exercises = item.outputNutrition?.outputNutritionExcercises;
-        if (!exercises || exercises.length === 0) return 0;
-        const done = exercises.filter((x: any) => x.isDone).length;
-        return Math.round((done / exercises.length) * 100);
-    }
+  getCompletion(item: ScanHistoryItem): number {
+    if (!item.exercises.length) return 0;
+    const done = item.exercises.filter((exercise) => exercise.isDone).length;
+    return Math.round((done / item.exercises.length) * 100);
+  }
 }

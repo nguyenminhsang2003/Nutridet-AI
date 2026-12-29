@@ -1,7 +1,9 @@
-﻿namespace nutridet_ai_api.Services.IService
+﻿using nutridet_ai_api.DTO;
+
+namespace nutridet_ai_api.Services.IService
 {
     public interface IGeminiService
     {
-        Task<string> GenerateAsync(string prompt);
+        Task<AiExtractionResultDto> GenerateAsync(string imageDataUrl);
     }
 }

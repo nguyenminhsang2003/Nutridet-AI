@@ -16,9 +16,21 @@ namespace nutridet_ai_api.Repositories
             return await _context.Users.FirstOrDefaultAsync(u => u.UserId == userId);
         }
 
-        public async Task<User> GetUserForLoginAsync(string email, string password)
+        public async Task<User?> GetUserForLoginAsync(string email)
         {
-            return await _context.Users.FirstOrDefaultAsync(u => u.Email == email && u.Password == password);
+            return await _context.Users.FirstOrDefaultAsync(u => u.Email == email);
+        }
+
+        public async Task UpdatePasswordHashAsync(int userId, string passwordHash)
+        {
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.UserId == userId);
+            if (user == null)
+            {
+                return;
+            }
+
+            user.Password = passwordHash;
+            await _context.SaveChangesAsync();
         }
     }
 }

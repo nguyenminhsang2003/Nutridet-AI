@@ -1,8 +1,8 @@
-import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Component, inject, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
-import { environment } from '../../../environments/environment';
+import { NutriDetApiService } from '../../core/services/nutridet-api.service';
+import { HealthInvoiceDetail, NutritionExercise } from '../../core/models/api.models';
 
 @Component({
   selector: 'app-invoke',
@@ -12,60 +12,42 @@ import { environment } from '../../../environments/environment';
   styleUrl: './invoke.component.css'
 })
 export class InvokeComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
+  private readonly api = inject(NutriDetApiService);
+  private readonly router = inject(Router);
 
-  private route = inject(ActivatedRoute);
-  private http = inject(HttpClient);
-  private router = inject(Router);
-
-  data: any = null;
+  data: HealthInvoiceDetail | null = null;
   loading = false;
+  error = '';
 
   ngOnInit(): void {
-    const scanImageId = this.route.snapshot.paramMap.get('id');
-
-    if (scanImageId) {
-      this.getInvoke(+scanImageId);
-    }
+    const scanImageId = Number(this.route.snapshot.paramMap.get('id'));
+    if (scanImageId > 0) this.getInvoke(scanImageId);
   }
 
-  getInvoke(scanImageId: number) {
-
+  getInvoke(scanImageId: number): void {
     this.loading = true;
-
-    this.http.post(
-      `${environment.apiUrl}/invoke/get-invoke?scanImageId=${scanImageId}`,
-      {}
-    ).subscribe({
-      next: (res: any) => {
-        this.data = res;
+    this.error = '';
+    this.api.getHealthInvoice(scanImageId).subscribe({
+      next: (invoice) => {
+        this.data = invoice;
         this.loading = false;
       },
-      error: (err) => {
-        console.error(err);
+      error: () => {
+        this.error = 'Không thể tải hóa đơn sức khỏe.';
         this.loading = false;
       }
     });
   }
 
-  ChangeIsDone(id: number) {
-
-    // this.loading = true;
-
-    this.http.patch(
-      `${environment.apiUrl}/excercise/update-isDone?outputNutritionExcerciseId=${id}`,
-      {}
-    ).subscribe({
-      next: (res: any) => {
-        // this.loading = false;
-      },
-      error: (err) => {
-        console.error(err);
-        // this.loading = false;
-      }
+  changeIsDone(exercise: NutritionExercise): void {
+    this.api.updateExerciseCompletion(exercise).subscribe({
+      next: () => (exercise.isDone = !exercise.isDone),
+      error: () => (this.error = 'Không thể cập nhật trạng thái bài tập.')
     });
   }
 
-  goBack() {
+  goBack(): void {
     this.router.navigate(['/invoke-list']);
   }
 }

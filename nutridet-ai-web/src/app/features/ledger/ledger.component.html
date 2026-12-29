@@ -1,0 +1,40 @@
+<section class="ledger-page">
+  <h1>Sổ nợ sức khỏe hôm nay</h1>
+
+  <p *ngIf="loading">Đang tải...</p>
+  <p *ngIf="error" class="error">{{ error }}</p>
+
+  <ng-container *ngIf="ledger && !loading">
+    <div class="summary-grid">
+      <article>
+        <strong>{{ ledger.scanCount }}</strong>
+        <span>Lần scan</span>
+      </article>
+      <article>
+        <strong>{{ ledger.totalCalories | number:'1.0-2' }}</strong>
+        <span>kcal</span>
+      </article>
+      <article>
+        <strong>{{ ledger.totalSugarGrams | number:'1.0-2' }}</strong>
+        <span>gram đường</span>
+      </article>
+      <article>
+        <strong>{{ ledger.totalSugarCubes | number:'1.0-2' }}</strong>
+        <span>viên đường</span>
+      </article>
+      <article>
+        <strong>{{ ledger.totalWorkoutMinutes | number:'1.0-2' }}</strong>
+        <span>phút vận động</span>
+      </article>
+    </div>
+
+    <h2>Những món đã scan</h2>
+    <ul>
+      <li *ngFor="let item of ledger.items">
+        <span>{{ item.createdAt | date:'shortTime' }}</span>
+        <span>{{ item.nutrition?.sugarG ?? 0 }}g đường</span>
+        <span>{{ item.sugarCubes }} viên đường</span>
+      </li>
+    </ul>
+  </ng-container>
+</section>

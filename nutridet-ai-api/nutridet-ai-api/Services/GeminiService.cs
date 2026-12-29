@@ -1,4 +1,7 @@
-﻿using nutridet_ai_api.Services.IService;
+﻿using Microsoft.Extensions.Options;
+using nutridet_ai_api.Configuration;
+using nutridet_ai_api.DTO;
+using nutridet_ai_api.Services.IService;
 using System.Text;
 using System.Text.Json;
 
@@ -6,6 +9,8 @@ namespace nutridet_ai_api.Services
 {
     public class GeminiService : IGeminiService
     {
+        private const string ModelName = "gemini-2.5-flash";
+        private const string PromptVersion = "nutrition-v1";
         private readonly HttpClient _httpClient;
         private readonly string _apiKey;
 
@@ -15,10 +20,10 @@ namespace nutridet_ai_api.Services
             _apiKey = configuration["Gemini:ApiKey"];
         }
 
-        public async Task<string> GenerateAsync(string imageDataUrl)
+        public async Task<AiExtractionResultDto> GenerateAsync(string imageDataUrl)
         {
             var url =
-                $"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={_apiKey}";
+                $"https://generativelanguage.googleapis.com/v1beta/models/{ModelName}:generateContent?key={_apiKey}";
 
             // Parse image data URL to extract mime type and base64 data
             string mimeType = "image/jpeg";
@@ -142,7 +147,44 @@ EXAMPLE OUTPUT:
                            .Trim();
             }
 
-            return text;
+            var parsedNutrition = JsonSerializer.Deserialize<OutputNutritionDto>(text)
+                ?? throw new InvalidOperationException("AI returned empty nutrition JSON.");
+            parsedNutrition.Validate();
+
+            var missingFields = new List<string>();
+            var nutritionProperties = new Dictionary<string, decimal?>
+            {
+                ["energyKcal"] = parsedNutrition.energyKcal,
+                ["carbohydrateG"] = parsedNutrition.carbohydrateG,
+                ["sugarG"] = parsedNutrition.sugarG,
+                ["proteinG"] = parsedNutrition.proteinG,
+                ["fatG"] = parsedNutrition.fatG,
+                ["saturatedFatG"] = parsedNutrition.saturatedFatG,
+                ["fiberG"] = parsedNutrition.fiberG,
+                ["sodiumMg"] = parsedNutrition.sodiumMg,
+                ["cholesterolMg"] = parsedNutrition.cholesterolMg
+            };
+            missingFields.AddRange(nutritionProperties.Where(item => item.Value == null).Select(item => item.Key));
+
+            var confidenceStatus = missingFields.Count == 0 ? "complete" : "partial";
+            var assumptions = new List<string>();
+            if (missingFields.Count > 0)
+            {
+                assumptions.Add("Các trường không nhìn thấy trên ảnh được giữ null.");
+            }
+
+            return new AiExtractionResultDto
+            {
+                Provider = "Gemini",
+                Model = ModelName,
+                PromptVersion = PromptVersion,
+                Confidence = null,
+                ConfidenceStatus = confidenceStatus,
+                Assumptions = assumptions,
+                MissingFields = missingFields,
+                Nutrition = parsedNutrition,
+                RawResponse = text
+            };
         }
     }
 }

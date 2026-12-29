@@ -1,0 +1,121 @@
+# NutriDebt AI — Entity và Attribute hiện hành
+
+Database thực tế: **PostgreSQL** qua EF Core/Npgsql. Khóa chính hiện tại là `int`, không phải UUID như bản phác thảo cũ.
+
+## User
+
+```text
+UserId       int PK
+Email        varchar(255)
+Password     varchar(255)  # lưu hash, không lưu plaintext
+Name         varchar(150)
+Role         varchar(20)
+CreatedAt    timestamp
+```
+
+## ScanImage
+
+```text
+ScanImageId       int PK
+UserId            int FK -> User
+ImageUrl          varchar(500) nullable
+AiProvider        varchar(50) nullable
+AiModel           varchar(100) nullable
+PromptVersion     varchar(50) nullable
+RawTextResponse   text nullable
+ParsedNutritionJson text nullable
+AssumptionsJson   text nullable
+MissingFieldsJson text nullable
+AiConfidence      numeric(10,2) nullable
+ConfidenceStatus  varchar(20) nullable
+Status            varchar(30)
+FailureReason     varchar(500) nullable
+CreatedAt         timestamp
+CompletedAt       timestamp nullable
+IsDelete          boolean  # false = active, true = soft-deleted
+```
+
+Status hợp lệ:
+
+```text
+processing
+extracted
+needs_confirmation
+completed
+failed
+rejected
+```
+
+`OutputNutrition` là navigation optional trong lifecycle xử lý; scan có thể tồn tại trước khi nutrition được xác nhận/lưu.
+
+## OutputNutrition
+
+```text
+OutputNutritionId int PK
+ScanImageId      int unique FK -> ScanImage
+EnergyKcal       numeric(10,2) nullable
+CarbohydrateG    numeric(10,2) nullable
+SugarG           numeric(10,2) nullable
+ProteinG         numeric(10,2) nullable
+FatG             numeric(10,2) nullable
+SaturatedFatG    numeric(10,2) nullable
+FiberG           numeric(10,2) nullable
+SodiumMg         numeric(10,2) nullable
+CholesterolMg    numeric(10,2) nullable
+CreatedAt        timestamp
+```
+
+## DebtResult
+
+```text
+DebtResultId       int PK
+OutputNutritionId  int unique FK -> OutputNutrition
+RuleVersion        varchar(50)
+SugarCubes         numeric(10,2)
+WorkoutMinutes     numeric(10,2)
+HealthDamageScore  numeric(10,2)
+FeedbackLevel      varchar(20)
+CreatedAt          timestamp
+```
+
+DebtResult được lưu để lịch sử không bị tính lại theo rule mới.
+
+## OutputNutritionVisual
+
+Lưu các phép quy đổi dinh dưỡng thành biểu tượng trực quan:
+
+```text
+Id                int PK
+OutputNutritionId int FK
+Nutrient          varchar(50)
+OriginalValue     numeric(10,2) nullable
+VisualName        varchar(100)
+VisualValue       numeric(10,2) nullable
+```
+
+## OutputNutritionExercise
+
+Tên class/table hiện còn giữ spelling legacy `Excercise` để không phá migration/client cũ. API chuẩn mới dùng `exercise`.
+
+```text
+Id                int PK
+OutputNutritionId int FK
+Nutrient          varchar(50)
+OriginalValue     numeric(10,2) nullable
+Excercise         varchar(100)
+ExcerciseValue    numeric(10,2) nullable
+Unit              varchar(50)
+IsDone            boolean
+```
+
+## Rule tables
+
+- `NutritionVisualRules`: quy đổi nutrient → visual.
+- `NutritionExcerciseRules`: quy đổi nutrient → exercise; tên legacy sẽ được deprecate dần.
+
+## Migration notes
+
+- Migration structured scan thêm metadata AI/status.
+- Migration DebtResult thêm bảng kết quả Debt Engine.
+- EF snapshot cần regenerate bằng tooling trước khi deploy.
+- Không tự backfill mọi scan cũ thành completed nếu không có OutputNutrition.

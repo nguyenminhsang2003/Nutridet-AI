@@ -4,43 +4,54 @@
 </button>
 
 <div *ngIf="loading">Đang tải dữ liệu...</div>
+<div *ngIf="error" class="error">{{ error }}</div>
 
 <div class="invoke-container" *ngIf="data">
-
-  <!-- HEADER -->
   <div class="header">
     <div>
       <h3>Hóa đơn sức khỏe</h3>
-      <span class="time">
-        {{ data.createdAt | date:'dd/MM/yyyy HH:mm' }}
-      </span>
+      <span class="time">{{ data.createdAt | date:'dd/MM/yyyy HH:mm' }}</span>
+      <span class="d-block">Trạng thái: {{ data.status }}</span>
     </div>
   </div>
 
-  <!-- IMAGE -->
-  <div class="image">
-    <img [src]="data.imageUrl">
+  <div class="image" *ngIf="data.imageUrl">
+    <img [src]="data.imageUrl" alt="Ảnh món ăn">
   </div>
 
-  <!-- NUTRITION -->
-  <div class="section">
+  <div class="section" *ngIf="data.visuals.length">
     <div class="title">Lượng đồ tiêu thụ</div>
-    <div class="row" *ngFor="let v of data.outputNutrition?.outputNutritionVisuals">
+    <div class="row" *ngFor="let visual of data.visuals">
       <div class="left">
-        <span>{{ v.visualValue }}</span>
-        <span>{{ v.visualName }}</span>
+        <span>{{ visual.visualAmount }}</span>
+        <span>{{ visual.visualName }}</span>
       </div>
     </div>
   </div>
 
-  <!-- WORKOUT -->
-  <div class="section">
+  <div class="section" *ngIf="data.exercises.length">
     <div class="title">Bài tập đề xuất</div>
-    <div class="row" *ngFor="let e of data.outputNutrition?.outputNutritionExcercises">
+    <div class="row" *ngFor="let exercise of data.exercises">
       <div class="left">
-        <input type="checkbox" [checked]="e.isDone" (click)="ChangeIsDone(e.id)" />
-        <span> {{ e.excercise }} </span>
-        <span>{{ e.excerciseValue }} {{ e.unit }}</span>
+        <input type="checkbox" [checked]="exercise.isDone" (change)="changeIsDone(exercise)" />
+        <span>{{ exercise.excercise }}</span>
+        <span>{{ exercise.excerciseValue }} {{ exercise.unit }}</span>
       </div>
     </div>
   </div>
+
+  <div class="section" *ngIf="data.status === 'needs_confirmation'">
+    <div class="title">Cần xác nhận dinh dưỡng</div>
+    <p *ngIf="data.processing.missingFields.length">
+      Thiếu: {{ data.processing.missingFields.join(', ') }}
+    </p>
+    <p *ngIf="data.processing.assumptions.length">
+      Giả định: {{ data.processing.assumptions.join('; ') }}
+    </p>
+  </div>
+
+  <div class="section" *ngIf="data.status === 'failed'">
+    <div class="title">Phân tích thất bại</div>
+    <p>{{ data.failureReason || data.processing.failureReason || 'Không rõ nguyên nhân' }}</p>
+  </div>
+</div>

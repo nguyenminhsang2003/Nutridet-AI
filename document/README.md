@@ -1,13 +1,28 @@
-## document – Tài liệu dự án NutriDebt AI
+# Tài liệu NutriDebt AI
 
-### 1. Mục đích
+## Phân loại
 
-- Lưu trữ toàn bộ tài liệu mô tả ý tưởng sản phẩm, phạm vi từng giai đoạn và checklist thực thi.
-- Là nơi mọi người tra cứu khi cần hiểu “NutriDebt AI đang làm gì và sẽ làm gì”.
+```text
+base/                                  Ý tưởng nền tảng
+ giai đoạn 1(5_2_2026-27_3_2026)/      Hồ sơ lịch sử, kết thúc dang dở
+ giai đoạn 2(28_12_2026-now)/          Tài liệu hiện hành
+```
 
-### 2. Nhiệm vụ chính
+## Giai đoạn 2
 
-- Chứa các tài liệu nền tảng:
-  - `base/Ý tưởng khởi tạo.txt`: Product Concept đầy đủ (Product Overview, Problem, Vision, Solution…).
-  - `giai đoạn 1/MVP Scope.txt`: mục tiêu và phạm vi giai đoạn 1, kèm checklist.
-- Là chỗ cập nhật thêm tài liệu cho các giai đoạn tiếp theo (giai đoạn 2, 3, …) để cả team bám theo.
+Chỉ dùng các file chính sau:
+
+- `giai đoạn 2(28_12_2026-now)/README.md`
+- `giai đoạn 2(28_12_2026-now)/PHASE_2_SCOPE.md`
+- `giai đoạn 2(28_12_2026-now)/ARCHITECTURE_CURRENT.md`
+- `giai đoạn 2(28_12_2026-now)/API_AND_WORK_PLAN.md`
+
+`API_AND_WORK_PLAN.md` là tài liệu tổng hợp API, migration, Agent và công việc còn lại.
+
+## Nguồn công việc duy nhất
+
+```text
+../PROJECT_TASK_PLAN.md
+```
+
+Các file tài liệu cũ/trùng đang được gộp và dọn khỏi thư mục Giai đoạn 2.

@@ -1,16 +1,61 @@
-## nutridet-ai-web – Web Client cho NutriDebt AI
+# NutriDet Web
 
-### 1. Mục đích
+Angular Web client hiện tại cho NutriDebt AI.
 
-- Cung cấp giao diện web cho người dùng:
-  - Upload ảnh món ăn/đồ uống để gửi lên backend.
-  - Xem “Health Invoice” (sugar cubes, workout time, health score).
-  - Xem tổng “nợ sức khỏe” theo ngày/tuần/tháng.
+## Màn hình
 
-### 2. Nhiệm vụ chính trong hệ thống
+- Login.
+- Upload/scan ảnh thực phẩm.
+- Health Invoice.
+- Nutrition confirmation/reject khi AI thiếu trường cốt lõi.
+- Scan history có pagination/filter.
+- Health Invoice detail.
+- Daily Ledger.
+- Exercise completion.
 
- - Là “mặt tiền” trên web cho NutriDebt AI:
-   - Cho phép người dùng thao tác bằng trình duyệt (upload ảnh, xem kết quả, xem báo cáo).
-   - Trình bày dữ liệu từ backend dưới dạng trực quan, dễ hiểu và có cảm xúc.
-   - Thể hiện rõ các khái niệm “nợ sức khỏe”: sugar cubes, workout time, health score, daily debt,...
-   - Là kênh demo nhanh cho sản phẩm (dễ chia sẻ link cho người khác trải nghiệm).
+## Kiến trúc client
+
+```text
+features/* components
+        ↓
+core/services/nutridet-api.service.ts
+        ↓
+/api/v1 backend
+```
+
+Model typed nằm ở:
+
+```text
+src/app/core/models/api.models.ts
+```
+
+API service nằm ở:
+
+```text
+src/app/core/services/nutridet-api.service.ts
+```
+
+## Trạng thái scan được hỗ trợ
+
+```text
+processing
+completed
+needs_confirmation
+failed
+rejected
+```
+
+## Quy ước
+
+- Không gọi URL API trực tiếp trong component mới; dùng `NutriDetApiService`.
+- Không dùng `any` cho contract mới.
+- Không tự tính Debt Engine ở frontend.
+- Frontend chỉ hiển thị `ruleVersion` và kết quả backend.
+- Angular được giữ làm web client trong giai đoạn backend hardening; Flutter chưa thay thế Angular.
+
+## Việc còn lại
+
+- Hoàn thiện typed model ở các component cũ còn `any`.
+- Route guard/logout/error handling thống nhất.
+- UX processing/failed/confirmation nâng cao.
+- Weekly/monthly ledger nếu MVP yêu cầu.

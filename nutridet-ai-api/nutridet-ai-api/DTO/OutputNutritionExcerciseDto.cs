@@ -2,13 +2,12 @@
 {
     public class OutputNutritionExcerciseDto
     {
+        public int Id { get; set; }
         public string Nutrient { get; set; }
-
         public decimal? OriginalValue { get; set; }
-
         public string Excercise { get; set; }
-
         public decimal? ExcerciseValue { get; set; }
         public string Unit { get; set; }
+        public bool IsDone { get; set; }
     }
 }

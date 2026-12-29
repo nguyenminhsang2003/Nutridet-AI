@@ -1,105 +1,121 @@
-import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Component, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
-import { environment } from '../../../environments/environment';
+import { NutriDetApiService } from '../../core/services/nutridet-api.service';
+import {
+  HealthInvoice,
+  NutritionData,
+  NutritionConfirmationRequest
+} from '../../core/models/api.models';
 
 @Component({
   selector: 'app-scan',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './scan.component.html',
   styleUrl: './scan.component.css'
 })
 export class ScanComponent {
-
-  private router = inject(Router);  
-  private http = inject(HttpClient);
+  private readonly router = inject(Router);
+  private readonly api = inject(NutriDetApiService);
 
   imagePreview: string | ArrayBuffer | null = null;
   selectedFile: File | null = null;
-
-  resultText: any;
-  resultExcercise: any;
-  scanImageId : any;
-  outputNutritionId: any;
+  result: HealthInvoice | null = null;
+  loading = false;
+  confirmationLoading = false;
+  error = '';
+  confirmationError = '';
+  confirmationDecision: 'confirm' | 'reject' = 'confirm';
+  confirmationNutrition: NutritionData = this.emptyNutrition();
 
   onFileSelected(event: Event): void {
-
     const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
 
-    if (input.files && input.files[0]) {
-
-      const file = input.files[0];
-
-      if (!file.type.startsWith('image/')) {
-        alert('Vui lòng chọn một file hình ảnh!');
-        return;
-      }
-
-      this.selectedFile = file;
-
-      const reader = new FileReader();
-
-      reader.onload = () => {
-        this.imagePreview = reader.result;
-      };
-
-      reader.readAsDataURL(file);
-    }
-  }
-
-  save(): void {
-
-    if (!this.selectedFile) {
-      alert('Chưa chọn ảnh!');
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      this.error = 'Vui lòng chọn một file hình ảnh!';
       return;
     }
 
-    const formData = new FormData();
-    formData.append('file', this.selectedFile);
+    this.error = '';
+    this.result = null;
+    this.selectedFile = file;
+    const reader = new FileReader();
+    reader.onload = () => (this.imagePreview = reader.result);
+    reader.readAsDataURL(file);
+  }
 
-    this.http.post(
-      `${environment.apiUrl}/scan-image/upload`,
-      formData
-    ).subscribe({
-      next: (res) => {
-        console.log('Upload thành công', res);
-        this.resultText = res;
-        this.scanImageId = this.resultText?.scanImageId;
-        this.outputNutritionId = this.resultText?.outputNutritionId;
+  save(): void {
+    if (!this.selectedFile) {
+      this.error = 'Chưa chọn ảnh!';
+      return;
+    }
+
+    this.loading = true;
+    this.error = '';
+    this.api.uploadScan(this.selectedFile).subscribe({
+      next: (invoice) => {
+        this.result = invoice;
+        this.confirmationNutrition = this.withNutritionDefaults(invoice.nutrition);
+        this.loading = false;
       },
-      error: (err) => {
+      error: (err: { status?: number; error?: { message?: string } }) => {
+        this.loading = false;
         if (err.status === 401) {
           this.router.navigate(['/login']);
-        }else{
-          console.error(err);
-          alert('Upload thất bại');
+        } else {
+          this.error = err.error?.message ?? 'Upload thất bại';
         }
       }
     });
   }
 
-  makeExcercise(){
-    if (!this.resultText) return;
+  submitConfirmation(): void {
+    if (!this.result || this.result.status !== 'needs_confirmation') return;
 
-    this.http.post(
-      `${environment.apiUrl}/excercise/create-excercise?scanImageId=${this.scanImageId}&OutputNutritionId=${this.outputNutritionId}`,
-      {}
-    ).subscribe({
-      next: (res) => {
-        console.log('Exercise created', res);
-        this.resultExcercise = res;
+    const request: NutritionConfirmationRequest = {
+      decision: this.confirmationDecision,
+      nutrition: this.confirmationDecision === 'confirm' ? this.confirmationNutrition : null
+    };
+
+    this.confirmationLoading = true;
+    this.confirmationError = '';
+    this.api.confirmNutrition(this.result.scanImageId, request).subscribe({
+      next: (invoice) => {
+        this.result = invoice;
+        this.confirmationLoading = false;
       },
-      error: (err) => {
-        console.error(err);
+      error: (err: { error?: { message?: string } }) => {
+        this.confirmationLoading = false;
+        this.confirmationError = err.error?.message ?? 'Không thể xử lý xác nhận dinh dưỡng.';
       }
     });
   }
 
-  viewInvoke(){
-    if (!this.scanImageId) return;
-    this.router.navigate(['/invoke', this.scanImageId]);    
+  viewInvoke(): void {
+    if (this.result?.scanImageId) {
+      this.router.navigate(['/invoke', this.result.scanImageId]);
+    }
   }
 
+  private emptyNutrition(): NutritionData {
+    return {
+      energyKcal: null,
+      carbohydrateG: null,
+      sugarG: null,
+      proteinG: null,
+      fatG: null,
+      saturatedFatG: null,
+      fiberG: null,
+      sodiumMg: null,
+      cholesterolMg: null
+    };
+  }
+
+  private withNutritionDefaults(nutrition: NutritionData | null): NutritionData {
+    return { ...this.emptyNutrition(), ...(nutrition ?? {}) };
+  }
 }
