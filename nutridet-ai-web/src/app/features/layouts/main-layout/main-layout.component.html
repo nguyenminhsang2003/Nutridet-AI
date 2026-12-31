@@ -33,6 +33,11 @@
         <span>Sổ nợ hôm nay</span>
       </a>
 
+      <a routerLink="/agent" routerLinkActive="active" class="nav-link">
+        <i class="bi bi-robot"></i>
+        <span>Trợ lý</span>
+      </a>
+
     </nav>
 
     <!-- DIVIDER -->
@@ -43,9 +48,11 @@
       <div class="profile-card">
 
         <div class="profile-info">
-          <p class="name">Sáng Nguyễn</p>
-          <p class="status">Premium Member</p>
-          <button>Logout</button>
+          <ng-container *ngIf="profile$ | async as profile">
+            <p class="name">{{ profile.name || 'NutriDet user' }}</p>
+            <p class="status">{{ profile.role || 'Authenticated' }}</p>
+          </ng-container>
+          <button type="button" (click)="logout()">Logout</button>
         </div>
 
       </div>

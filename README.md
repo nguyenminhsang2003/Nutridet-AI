@@ -114,15 +114,25 @@ Tạo `nutridet-ai-api/nutridet-ai-api/appsettings.Local.json` (file này đã n
 }
 ```
 
-`appsettings.json` chỉ chứa cấu hình không nhạy cảm và `DebtEngine:*`.
+`appsettings.json` chỉ chứa cấu hình không nhạy cảm, `DebtEngine:*`, `Storage:*` và `TimeZone:Id = Asia/Ho_Chi_Minh`. MVP dùng múi giờ cố định Việt Nam để cắt ngày ledger.
 
 ```bash
 cd nutridet-ai-api/nutridet-ai-api
 dotnet ef database update
+
+# Chạy một lần nếu database còn password plaintext từ bản cũ.
+dotnet run -- --migrate-legacy-passwords
+
 dotnet run --launch-profile https
-```
+``` 
+
+Sau khi migrate, login chỉ chấp nhận password hash do `PasswordHasher` tạo. Không dùng chuỗi hash trong database làm password.
 
 Backend chạy ở `https://localhost:7090` và `http://localhost:5189`. Swagger mở ở `/swagger`, chỉ bật trong môi trường Development.
+
+### Lưu ảnh scan
+
+Ảnh upload được lưu tại `nutridet-ai-api/nutridet-ai-api/wwwroot/scan-images` và được phục vụ qua `/scan-images/{fileName}`. Database chỉ lưu URL tương đối, không lưu base64. Thư mục runtime này đã được thêm vào `.gitignore`.
 
 ### Web
 
@@ -136,7 +146,7 @@ CORS phía backend hiện chỉ cho phép `http://localhost:53935`, nên dev ser
 
 ### Trước khi chạy lần đầu trên database mới
 
-Hai bảng `NutritionVisualRules` và `NutritionExcerciseRules` **chưa có seed**. Thiếu dữ liệu trong hai bảng này thì visual nutrition và quy đổi bài tập trả về rỗng mà không báo lỗi. Xem TASK-17 trong `PROJECT_TASK_PLAN.md`.
+Migration `20261229000000_SeedNutritionRules` đã seed các rule cho `NutritionVisualRules` và `NutritionExcerciseRules`. Chạy `dotnet ef database update` để áp dụng migration. `ReferenceAmount` được database chặn phải lớn hơn 0.
 
 ## Nguyên tắc phát triển
 

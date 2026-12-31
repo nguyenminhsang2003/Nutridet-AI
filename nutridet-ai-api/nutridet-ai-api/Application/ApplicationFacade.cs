@@ -19,14 +19,23 @@ namespace nutridet_ai_api.Application
             _debtEngineRuleService = debtEngineRuleService;
         }
 
-        public Task<HealthInvoiceDto> ScanFoodAsync(string imageDataUrl, int userId)
+        public Task<HealthInvoiceDto> ScanFoodAsync(
+            string imageDataUrl,
+            int userId,
+            CancellationToken cancellationToken = default,
+            string? imageUrl = null)
         {
-            return _scanImageService.ScanImageAsync(imageDataUrl, userId);
+            return _scanImageService.ScanImageAsync(imageDataUrl, userId, cancellationToken, imageUrl);
         }
 
         public Task<HealthInvoiceDto> ConfirmNutritionAsync(int scanImageId, int userId, NutritionConfirmationRequest request)
         {
             return _scanImageService.ConfirmNutritionAsync(scanImageId, userId, request);
+        }
+
+        public Task<HealthInvoiceDto> RetryFailedScanAsync(int scanImageId, int userId, CancellationToken cancellationToken = default)
+        {
+            return _scanImageService.RetryFailedScanAsync(scanImageId, userId, cancellationToken);
         }
 
         public Task<HealthInvoiceDetailDto?> GetHealthInvoiceAsync(int scanImageId, int userId)

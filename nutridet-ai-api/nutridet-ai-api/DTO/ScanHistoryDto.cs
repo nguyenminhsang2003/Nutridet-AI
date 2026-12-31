@@ -4,7 +4,7 @@ namespace nutridet_ai_api.DTO
     {
         public int ScanImageId { get; set; }
         public string? ImageUrl { get; set; }
-        public DateTime CreatedAt { get; set; }
+        public DateTimeOffset CreatedAt { get; set; }
         public string Status { get; set; } = string.Empty;
         public string? AiProvider { get; set; }
         public string? AiModel { get; set; }

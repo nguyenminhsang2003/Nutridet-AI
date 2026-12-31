@@ -27,7 +27,7 @@ namespace nutridet_ai_api.Models
         public string FeedbackLevel { get; set; } = "low";
 
         [Column(TypeName = "timestamp without time zone")]
-        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime CreatedAt { get; set; } = DateTime.MinValue;
 
         public OutputNutrition OutputNutrition { get; set; } = null!;
     }

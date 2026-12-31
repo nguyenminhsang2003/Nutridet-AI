@@ -31,6 +31,9 @@
         <p *ngIf="result.processing.assumptions.length">
           Giả định: {{ result.processing.assumptions.join('; ') }}
         </p>
+        <p *ngIf="result.nutrition?.basis === 'per100'" class="warning-text">
+          Nhãn đang ghi theo 100{{ result.nutrition?.basisUnit }}. Hãy nhập khối lượng hoặc dung tích bạn đã dùng trước khi xác nhận.
+        </p>
 
         <label for="confirmation-decision">Quyết định</label>
         <select id="confirmation-decision" [(ngModel)]="confirmationDecision">
@@ -39,6 +42,39 @@
         </select>
 
         <ng-container *ngIf="confirmationDecision === 'confirm'">
+          <label>Cơ sở số liệu trên nhãn</label>
+          <select [ngModel]="confirmationNutrition.basis" (ngModelChange)="setConfirmationBasis($event)">
+            <option value="wholePack">Cả gói/chai</option>
+            <option value="perServing">Mỗi khẩu phần</option>
+            <option value="per100">Mỗi 100g/100ml</option>
+          </select>
+          <ng-container *ngIf="confirmationNutrition.basis === 'per100'">
+            <label>Đơn vị trên nhãn</label>
+            <select [ngModel]="confirmationNutrition.basisUnit" (ngModelChange)="setConfirmationBasisUnit($event)">
+              <option value="g">g</option>
+              <option value="ml">ml</option>
+            </select>
+          </ng-container>
+          <ng-container *ngIf="confirmationNutrition.basis === 'per100'">
+            <label>Khối lượng/dung tích cả gói (nếu dùng cả gói)</label>
+            <input *ngIf="confirmationNutrition.basisUnit === 'g'" type="number" [(ngModel)]="confirmationNutrition.netWeightG" min="0.01">
+            <input *ngIf="confirmationNutrition.basisUnit === 'ml'" type="number" [(ngModel)]="confirmationNutrition.netVolumeMl" min="0.01">
+          </ng-container>
+          <ng-container *ngIf="confirmationNutrition.basis === 'perServing'">
+            <label>Số khẩu phần trong gói (nếu dùng cả gói)</label>
+            <input type="number" [(ngModel)]="confirmationNutrition.servingsPerContainer" min="0.01">
+          </ng-container>
+          <label>Cơ sở phần đã dùng</label>
+          <select [(ngModel)]="confirmationNutrition.consumedBasis">
+            <option *ngIf="confirmationNutrition.basis === 'per100' || confirmationNutrition.basis === 'wholePack'" value="wholePack">Đã dùng cả gói/chai</option>
+            <option *ngIf="confirmationNutrition.basis === 'perServing'" value="perServing">Đã dùng theo khẩu phần</option>
+            <option *ngIf="confirmationNutrition.basis === 'per100'" value="per100">Đã dùng theo khối lượng/dung tích</option>
+          </select>
+          <label *ngIf="confirmationNutrition.consumedBasis === 'per100'">Khối lượng/dung tích đã dùng ({{ confirmationNutrition.basisUnit }})</label>
+          <input *ngIf="confirmationNutrition.consumedBasis === 'per100' && confirmationNutrition.basisUnit === 'g'" type="number" [(ngModel)]="confirmationNutrition.consumedAmountG" min="0.01">
+          <input *ngIf="confirmationNutrition.consumedBasis === 'per100' && confirmationNutrition.basisUnit === 'ml'" type="number" [(ngModel)]="confirmationNutrition.consumedAmountMl" min="0.01">
+          <label *ngIf="confirmationNutrition.consumedBasis === 'perServing'">Số khẩu phần đã dùng</label>
+          <input *ngIf="confirmationNutrition.consumedBasis === 'perServing'" type="number" [(ngModel)]="confirmationNutrition.consumedServings" min="0.01">
           <label>Năng lượng (kcal)</label>
           <input type="number" [(ngModel)]="confirmationNutrition.energyKcal" min="0">
           <label>Carbohydrate (g)</label>

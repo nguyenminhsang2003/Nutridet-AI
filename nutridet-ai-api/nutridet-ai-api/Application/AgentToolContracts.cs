@@ -6,12 +6,14 @@ namespace nutridet_ai_api.Application
     // The Agent should call these use cases instead of repositories or EF directly.
     public interface IAgentToolBoundary
     {
-        Task<HealthInvoiceDto> ScanFoodAsync(AgentScanFoodInput input, int userId);
-        Task<HealthInvoiceDto> ConfirmNutritionAsync(int scanImageId, NutritionConfirmationRequest request, int userId);
-        Task<HealthInvoiceDetailDto?> GetHealthInvoiceAsync(int scanImageId, int userId);
-        Task<DailyLedgerDto> GetDailyLedgerAsync(DateTime date, int userId);
+        Task<HealthInvoiceDto> ScanFoodAsync(
+            AgentScanFoodInput input,
+            CancellationToken cancellationToken = default);
+        Task<HealthInvoiceDto> ConfirmNutritionAsync(int scanImageId, NutritionConfirmationRequest request);
+        Task<HealthInvoiceDetailDto?> GetHealthInvoiceAsync(int scanImageId);
+        Task<DailyLedgerDto> GetDailyLedgerAsync(DateTime date);
         DebtEngineRuleDto GetDebtEngineRule();
-        Task<PagedScanHistoryDto> GetScanHistoryAsync(AgentScanHistoryInput input, int userId);
+        Task<PagedScanHistoryDto> GetScanHistoryAsync(AgentScanHistoryInput input);
     }
 
     public sealed class AgentScanFoodInput

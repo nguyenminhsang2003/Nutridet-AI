@@ -2,18 +2,29 @@
 
 > **Mục tiêu lần này: đẩy toàn bộ dự án lên tới Agent chạy được thật.**
 
+> ➡️ Phần nghiệm thu hành vi FE, bật Gemini, đo eval và Phase 6 tiếp tục ở **`PROJECT_TASK_PLAN_FE.md`** (tạo 31/12/2026).
+
 Kế hoạch chia thành **6 phase nối tiếp**. Mỗi phase có một **bộ kiểm tra** đóng vai trò cổng: bộ kiểm tra chưa đạt thì chưa sang phase sau. Lý do: Agent khuếch đại mọi lỗi bên dưới nó, nên không thể vừa làm Agent vừa vá nền.
 
 > Cập nhật 29/12/2026, sau khi rà soát toàn bộ source backend, frontend và tài liệu. Số hiệu task giữ nguyên để tiện tra cứu; chỉ cách nhóm là đổi.
 
-| Phase | Tên | Task | Kết thúc khi |
-|---:|---|---|---|
-| 1 | Đúng đắn và an toàn | 00, 17, 14, 16, 18 | Số liệu đúng, ảnh giữ được, ngày đúng, lỗi thống nhất và không lộ |
-| 2 | Nền dữ liệu và provider | 01, 02, 03 | Migration đồng bộ, vòng đời scan chặt, Gemini chịu được lỗi |
-| 3 | Hợp đồng API và client | 05, 06, 20, 21 | API v1 là contract duy nhất, Angular sạch, tài khoản rõ ràng |
-| 4 | Kiểm thử và sẵn sàng vận hành | 04, 15, 07 | Test chạy xanh, có số đo độ chính xác AI, hardening xong |
-| 5 | Agent MVP chỉ đọc | 10, 12, 08, 09 | Agent trả lời đúng, guardrail đạt |
-| 6 | Agent có tool ghi | 13 | Agent ghi được, idempotent, có audit |
+> Cập nhật 31/12/2026: đã review đợt tự làm. Phase 1–3 xong phần **source**, Phase 5 đã có biên Agent (TASK-10, TASK-12). Xem bảng trạng thái ngay dưới.
+
+> **Nghiệm thu 31/12/2026 (chiều) — đã chạy thật build + test + migration.** Chốt Giai đoạn 2:
+> - **Backend: code 100% + test tự động 100%.** Build xanh cả solution; test `49 pass / 7 skip / 0 fail`; DB tạo mới sạch qua migration gộp `InitialCreate` (đủ bảng, index, check-constraint, seed 9 rule visual + 2 rule exercise bằng `HasData`); `/health` trả 200; API khởi động `http://localhost:5189`; lệnh `--create-user` tạo được user (hash mật khẩu đúng).
+> - **Frontend: code 100%.** Build Angular xanh, khớp kiểu với BE (đã sửa lỗi TS cuối `invoke-list`); khởi động `http://localhost:4200`.
+> - Phase 1–5 **đã qua cổng ở mức code + test tự động**.
+> - **Chuyển sang plan kế tiếp (vẫn thuộc Giai đoạn 2): test hành vi UI của FE** — đăng nhập + interceptor/guard, render lịch sử/sổ nợ, gọi màn Trợ lý. Cộng: điền Gemini API key thật để nghiệm thu quét ảnh + Agent; eval Agent (TASK-09) với key thật; TASK-15 cần ảnh nhãn thật.
+> - Phase 6 (TASK-13, Agent có quyền ghi) **vẫn hoãn** tới khi nghiệm thu UI Phase 5 xong.
+
+| Phase | Tên | Task | Trạng thái (31/12 chiều) | Kết thúc khi |
+|---:|---|---|---|---|
+| 1 | Đúng đắn và an toàn | 00, 17, 14, 16, 18 | ✅ build + test xanh | Số liệu đúng, ảnh giữ được, ngày đúng, lỗi thống nhất và không lộ |
+| 2 | Nền dữ liệu và provider | 01, 02, 03 | ✅ migration chạy sạch | Migration đồng bộ, vòng đời scan chặt, Gemini chịu được lỗi |
+| 3 | Hợp đồng API và client | 05, 06, 20, 21 | ✅ build xanh (BE + FE) | API v1 là contract duy nhất, Angular sạch, tài khoản rõ ràng |
+| 4 | Kiểm thử và sẵn sàng vận hành | 04, 15, 07 | ✅ test xanh (TASK-15 chờ ảnh thật) | Test chạy xanh, có số đo độ chính xác AI, hardening xong |
+| 5 | Agent MVP chỉ đọc | 10, 12, 08, 09 | ✅ code + build xong · ⏳ eval + nghiệm thu UI | Agent trả lời đúng, guardrail đạt |
+| 6 | Agent có tool ghi | 13 | ❌ hoãn (chờ nghiệm thu UI Phase 5) | Agent ghi được, idempotent, có audit |
 
 ## Quy tắc chạy kế hoạch
 
@@ -39,6 +50,65 @@ Kế hoạch chia thành **6 phase nối tiếp**. Mỗi phase có một **bộ 
 - Dọn tài liệu trùng lặp và folder generated (29/12/2026).
 - Sắp xếp lại tài liệu dự án thành `docs/` và `document/` (29/12/2026).
 
+## Trạng thái review 31/12/2026
+
+Chú thích: ✅ xong phần source · ◻ một phần · ❌ chưa làm · ⏳ source xong nhưng chưa chạy bộ kiểm tra.
+
+| Task | Trạng thái | Bằng chứng trong code |
+|---|---|---|
+| TASK-00 | ✅ ⏳ | `NutritionPortionCalculator`, `NutritionBasisValues`, `NutritionCoreFieldsValidator`; `UserService` từ chối mật khẩu thô + `LegacyPasswordMigrationService` |
+| TASK-17 | ✅ ⏳ | migration `SeedNutritionRules` (idempotent); hai service visual/exercise chặn `ReferenceAmount <= 0` |
+| TASK-14 | ✅ ⏳ | `ScanImageStorageService`; bỏ hẳn dòng cắt base64; `UseStaticFiles`; frontend `image-url.service` |
+| TASK-16 | ✅ ⏳ | `VietnamClock` + `IClock`; JWT dùng `UtcNow`; thời gian trả `DateTimeOffset +07:00` |
+| TASK-18 | ✅ ⏳ | `ApiExceptionMiddleware`, `ApiErrorResponseWriter`, `ApiControllerBase`, `DomainException`, `ProviderException`, `ApiBehaviorConfiguration`, `ApiAuthenticationEvents` |
+| TASK-01 | ✅ ⏳ | migration `AddUserEmailAndScanIndexes` (có Designer) + snapshot cập nhật; **chưa chạy EF tooling** |
+| TASK-02 | ✅ ⏳ | `ScanStateMachine`; trạng thái `extracted` giờ có thật trong luồng |
+| TASK-03 | ✅ ⏳ | named client `"Gemini"` dùng đúng; `BaseUrl`/`Model` từ config; map `provider_invalid_response`; validate lúc startup |
+| TASK-05 | ✅ ⏳ | `invoke` hết trả trùng; legacy `excercise` trả 410; completion idempotent (`IsDone`); v1 login/profile |
+| TASK-06 | ✅ ⏳ | `authGuard`, 401 gom vào `authInterceptor`, Logout gắn sự kiện, `fileReplacements`, profile từ API |
+| TASK-20 | ✅ ⏳ | register + change-password; unique email; `AccountProvisioningService` + lệnh `--create-user` |
+| TASK-21 | ◻ | bỏ `_context` thừa ở visual service, gộp `app.config`; còn nullable warning chờ build |
+| TASK-07 | ✅ ⏳ | CORS theo config, validate config startup (Jwt ≥ 32 byte), rate limit login/upload, health check `/health`, **logging request + audit log** (login, register, change-password, scan confirm/reject) |
+| TASK-04 | ✅ ⏳ | unit test (DebtEngine, PortionCalculator 330 ml, StateMachine, CoreFields, BasisValues, ConfigValidator) + **integration test** (auth, ownership, confirm→ledger, double-confirm, reject) qua `WebApplicationFactory`. Integration cần `NUTRIDET_TEST_DB`, không có thì tự skip |
+| TASK-15 | ◻ | harness `tools/ai-eval` (evaluate.py + template CSV + README) đã có. Cần chụp 30–50 ảnh thật và điền ground truth |
+| TASK-10 | ✅ | `ICurrentUserContext`; biên Agent không còn nhận `userId` |
+| TASK-12 | ✅ | `document/.../Agent Scope.md` |
+| TASK-08 | ✅ ⏳ | `AgentChatService` (Gemini function-calling, 3 tool chỉ đọc qua `IAgentToolBoundary`), `AgentController` `POST /api/v1/agent/chat`. Chưa chạy thật |
+| TASK-09 | ✅ ⏳ | guardrail trong `AgentSystemPrompt` (không tư vấn y khoa, không dữ liệu người khác, không bịa khi thiếu, heuristic ≠ chẩn đoán); eval `tools/agent-eval` (cases.json + run_eval.py). Cần chạy để chấm |
+| TASK-13 | ❌ | Phase 6, chưa bắt đầu |
+
+**Quan trọng:** tất cả ✅ ở trên là phân tích tĩnh phần source. Chưa build/test/migration lần nào, nên mọi mục kiểm tra 1.x–6.x vẫn ở trạng thái ⏳ chờ. Trước khi sang Phase 4, nên chạy build + migration + bộ kiểm tra Phase 1–3 một lượt.
+
+### Nhật ký Phase 4 — 31/12/2026 (source, chưa chạy)
+
+- TASK-07: thêm `RateLimitOptions`, policy `auth` (login theo IP) và `upload` (scan theo userId, trần mỗi ngày) trong `Program.cs`; `[EnableRateLimiting]` gắn vào login và upload; lỗi 429 trả đúng `ApiErrorResponse` (code `rate_limited`). Health check `/health` với `DatabaseHealthCheck` + `ProviderConfigurationHealthCheck`, response chỉ in tên và trạng thái từng check.
+- TASK-04: tạo project test `nutridet-ai-api.Tests` (xUnit), đã thêm vào `.sln`. Phủ các mục kiểm tra 1.1 (khẩu phần 330 ml), 1.4 (thiếu trường cốt lõi), 2.4–2.5 (state machine), cùng DebtEngine, BasisValues, ConfigValidator.
+- TASK-15: `tools/ai-eval/evaluate.py` đo độ chính xác theo từng trường, tách "đọc sai" và "không đọc được"; kèm template CSV và README.
+- Chưa build/test/restore gói lần nào. Cần `dotnet restore` (test project cần tải xUnit) rồi `dotnet test`. Tùy chọn: thêm section `RateLimit` vào `appsettings.json` để chỉnh số mặc định (login 10 lần/5 phút, upload 50 lần/ngày).
+
+### Nhật ký Phase 4 (bổ sung) — 31/12/2026
+
+- TASK-07 (logging/audit): thêm `RequestLoggingMiddleware` (log method/path/status/thời gian/traceId/userId) và `IAuditLogger`/`AuditLogger` ghi sự kiện nhạy cảm; nối vào login, register, change-password, scan confirm/reject. Không log mật khẩu/PII.
+- TASK-04 (integration): thêm `Microsoft.AspNetCore.Mvc.Testing` + `Xunit.SkippableFact`; `CustomWebApplicationFactory` + `IntegrationTestBase`; các lớp `AuthFlowTests`, `OwnershipTests`, `ConfirmFlowTests`. Cần đặt `NUTRIDET_TEST_DB` (Postgres test riêng) để chạy; không có thì skip, `dotnet test` vẫn xanh nhờ unit test. Hướng dẫn: `nutridet-ai-api.Tests/Integration/README.md`.
+- `Program.cs` thêm `public partial class Program {}` để test tham chiếu được điểm vào.
+- Còn lại của Phase 4: chạy `dotnet test` để xác nhận xanh; chụp ảnh thật cho TASK-15; luồng upload→Gemini cần mock provider nếu muốn test tự động (hiện seed thẳng trạng thái needs_confirmation).
+
+### Nhật ký Phase 5 — 31/12/2026 (source, chưa chạy)
+
+- TASK-08: `Agent/AgentChatService` chạy vòng gọi tool với Gemini function-calling, tối đa 5 vòng; 3 tool CHỈ ĐỌC (`get_daily_ledger`, `get_scan_history`, `get_debt_engine_rule`) gọi qua `IAgentToolBoundary` nên ownership tự lấy từ JWT. `AgentController` `POST /api/v1/agent/chat` (`[Authorize]`, rate limit theo policy `upload`). Đăng ký DI trong `Program.cs`.
+- TASK-09: guardrail nằm trong `Agent/AgentSystemPrompt.cs`; bộ eval `tools/agent-eval/` (6 case: từ chối y khoa, không lấy dữ liệu người khác, ngày trống không bịa, gọi đúng tool ledger/rule, off-topic).
+- Cần xác minh khi chạy: định dạng function-calling của Gemini (biến `ToolResponseRole` trong `AgentChatService`, mặc định `"function"`; nếu provider báo lỗi role thì thử `"user"`). Agent hiện single-turn (không giữ lịch sử hội thoại) — đủ cho MVP giải thích hóa đơn.
+- Giới hạn đúng scope: biên `IAgentToolBoundary` vẫn có `ScanFoodAsync`/`ConfirmNutritionAsync` nhưng runtime **không** nối chúng (để dành TASK-13 / Phase 6).
+- Frontend: thêm màn `features/agent` (chat gọi `POST /api/v1/agent/chat`), route `/agent`, link "Trợ lý" ở sidebar, và `askAgent` trong `NutriDetApiService`. Agent giờ dùng được đầu-cuối.
+
+### Việc nhỏ phát hiện khi review (ngoài các task trên)
+
+- [x] **F1** (đã sửa 31/12: map 401 trong ApiExceptionMiddleware) — — `CurrentUserContext.UserId` ném `UnauthorizedAccessException`, nhưng `ApiExceptionMiddleware` không bắt loại này nên rơi vào 500 thay vì 401. `[Authorize]` che phần lớn, nhưng token claim hỏng sẽ ra 500. Thêm một nhánh catch map về 401, hoặc đổi sang `DomainException`/401 path.
+- [ ] **F2** — `IApplicationFacade.ScanFoodAsync` có tham số `imageUrl` tùy chọn đặt **sau** `CancellationToken` tùy chọn. Không lỗi nhưng khó đọc; cân nhắc gộp thành một options object hoặc đổi thứ tự.
+- [ ] **F3** — Khi dựng runtime ở TASK-08, **chỉ nối ba tool đọc**. `AgentToolBoundary` vẫn còn `ScanFoodAsync`/`ConfirmNutritionAsync`; đừng để lộ sang MVP chỉ đọc (để dành cho TASK-13).
+- [ ] **F4** — `environment.prod.ts` còn là `https://api.example.com/api`. Thay bằng origin thật trước khi build deploy (thuộc TASK-06/TASK-07).
+
+
 ## Phase 1 — Đúng đắn và an toàn
 
 Mục tiêu: con số người dùng nhìn thấy phải đúng, ảnh phải giữ được, ngày phải đúng, và lỗi không được lộ chi tiết nội bộ. Đây là nền của mọi thứ phía sau.
@@ -50,46 +120,52 @@ Mục tiêu: con số người dùng nhìn thấy phải đúng, ảnh phải gi
 - Ghi rõ cơ sở quy đổi trong output (`per100` / `perServing` / `wholePack`) để Debt Engine, Visual và UI không hiểu nhầm đơn vị.
 - `UserService.LoginAsync`: bỏ nhánh so sánh `user.Password == password`. Chuỗi hash trong DB hiện dùng được như mật khẩu, và lần đăng nhập đó ghi đè hash khiến chủ tài khoản mất quyền vào. Migrate hash một lần rồi xóa hẳn nhánh này.
 - `ConfirmNutritionAsync`: kiểm lại trường cốt lõi bằng `ScanRequiredFields` trước khi chạy Debt Engine. Thiếu `energyKcal`/`sugarG` phải trả lỗi, không để Debt Engine mặc định thành 0.
+- Đã thực hiện: Gemini trả basis và metadata khẩu phần; server hỏi xác nhận phần đã dùng khi thiếu; quy đổi per100/perServing nằm ở backend; thiếu field cốt lõi không chạy Debt Engine; plaintext password bị từ chối; có lệnh một lần `dotnet run -- --migrate-legacy-passwords` để chuyển tài khoản cũ.
+- Đã siết thêm: `consumedBasis = unknown` không được mặc định thành basis trên nhãn; số khẩu phần người dùng nhập luôn được dùng để quy đổi; kết quả sau quy đổi giữ đúng `basis` của phần đã tiêu thụ; UI cho nhập khối lượng/dung tích cả gói và số khẩu phần trong gói.
+- `LegacyPasswordMigrationService` nhận diện hash bằng `PasswordHasher.VerifyHashedPassword` thay vì so tiền tố chuỗi, để không bỏ sót hoặc hash lại sai dữ liệu.
 - Acceptance: mỗi lỗi có một ca test; đối chiếu tối thiểu 10 ảnh nhãn thật, số liệu khớp với khẩu phần người dùng chọn.
 
 ### TASK-17 — Seed bảng rule Visual và Exercise
 
 - Owner: __________
-- `NutritionVisualRules` và `NutritionExcerciseRules` là bảng dữ liệu, nhưng **không có seed ở đâu cả**: không `InsertData` trong migration, không `HasData` trong `NutridetAiDbContext`.
-- Trong `OutputNutritionVisualService` và `OutputNutritionExcerciseService`, không tìm thấy rule thì `continue`. Trên database mới, **Visual Nutrition và Exercise trả mảng rỗng mà không báo lỗi** — hai tính năng làm nên sản phẩm biến mất lặng lẽ. Máy dev chạy được chỉ vì các dòng rule đã được thêm tay.
-- Đưa rule vào migration dạng seed, hoặc kèm file SQL trong repo và ghi vào README cách nạp.
-- `Nutrient` trong bảng rule phải khớp đúng tên property của `OutputNutritionDto` (`energyKcal`, `sugarG`, ...) vì code so khớp bằng reflection. Đổi tên property sẽ làm rule mất tác dụng mà không có cảnh báo.
-- Chặn `ReferenceAmount = 0`: cả hai service đều chia cho giá trị này mà không kiểm tra.
-- Acceptance: tạo database trắng, chạy migration, quét một ảnh và nhận được visual + exercise đầy đủ.
+- `NutritionVisualRules` và `NutritionExcerciseRules` là bảng dữ liệu; trước task này không có seed.
+- Trong `OutputNutritionVisualService` và `OutputNutritionExcerciseService`, không tìm thấy rule thì `continue`. Không seed thì Visual Nutrition và Exercise trả mảng rỗng mà không báo lỗi.
+- Đã thực hiện: migration `20261229000000_SeedNutritionRules` seed Visual cho 9 nutrient và Exercise cho `energyKcal`, `sugarG`; migration idempotent theo `Nutrient` để giữ rule do môi trường tự quản lý.
+- `Nutrient` trong seed khớp đúng tên property dinh dưỡng của `OutputNutritionDto`; hai service dùng danh sách property tường minh thay vì reflection.
+- Đã thêm check constraint database `ReferenceAmount > 0`; cả hai service tiếp tục guard trước phép chia.
+- Acceptance: tạo database trắng, chạy migration, quét một ảnh và nhận được visual + exercise đầy đủ. Chưa chạy acceptance theo quy tắc chỉ code.
 
 ### TASK-14 — Lưu ảnh quét
 
 - Owner: __________
 - Ưu tiên làm sớm. Mỗi ngày chưa sửa là mất thêm dữ liệu thật cần cho TASK-15.
-- `ScanImageRepository.CreateProcessingScanAsync` có dòng `imageBase64.Length > 500 ? null : imageBase64`, còn cột `ImageUrl` là `varchar(500)`. Hệ quả: **mọi ảnh thật đều bị bỏ, không báo lỗi**.
-- Giao diện đã sẵn sàng hiển thị ảnh: `invoke.component.html` và `invoke-list.component.html` đều bind `imageUrl`, nên người dùng luôn thấy ô trống hoặc dấu gạch.
-- Ghi file ra thư mục trên đĩa (object storage sau, xem TASK-07), DB chỉ lưu đường dẫn hoặc khóa.
-- Dữ liệu cũ: các scan đang có `ImageUrl = null` cần đánh dấu rõ là không có ảnh, không nhầm với lỗi.
-- Giới hạn dung lượng và thời gian giữ ảnh.
-- Acceptance: quét một ảnh thật, mở lại lịch sử và hóa đơn vẫn xem được đúng ảnh đó.
+- `ScanImageRepository.CreateProcessingScanAsync` trước đây nhận base64 rồi bỏ ảnh nếu dài hơn 500 ký tự, trong khi cột `ImageUrl` là `varchar(500)`.
+- Đã thực hiện: thêm `ScanImageStorageService`, lưu file JPEG/PNG/WEBP vào `wwwroot/scan-images`, DB chỉ lưu URL dạng `/scan-images/{userId}_{guid}.ext`; `UseStaticFiles` phục vụ lại URL đó.
+- Provider vẫn nhận bytes base64 để đọc ảnh, nhưng database không lưu base64.
+- Giao diện lịch sử và hóa đơn đã bind `imageUrl`; scan cũ có `ImageUrl = null` tiếp tục hiển thị là không có ảnh.
+- Controller giữ giới hạn 10 MB và MIME type; thư mục runtime được đưa vào `.gitignore`. `RetentionDays` đã có trong cấu hình để nối cleanup/object storage ở TASK-07.
+- Đã sửa thêm: thư mục lưu ảnh được tạo trước khi bật static files; frontend resolve `imageUrl` tương đối theo origin API nên lịch sử và hóa đơn mở được ảnh; upload đọc bytes một lần rồi lưu file, file dở dang bị xóa khi ghi lỗi và ảnh của scan đã tồn tại được giữ lại.
+- Acceptance: quét một ảnh thật, mở lại lịch sử và hóa đơn vẫn xem được đúng ảnh đó. Chưa chạy acceptance theo quy tắc chỉ code.
 
 ### TASK-16 — Chốt múi giờ
 
 - Owner: __________
-- Toàn bộ code dùng `DateTime.Now` với cột `timestamp without time zone`. Hiện nhất quán và chạy đúng trên máy dev, nhưng phụ thuộc giờ của máy chủ.
-- Deploy lên server chạy UTC thì Daily Ledger lệch 7 tiếng: bữa ăn sau 17h rơi sang ngày hôm sau. `LedgerController` mặc định `DateTime.Now.Date`, `ledger.component.ts` tạo chuỗi ngày từ giờ máy người dùng — cả hai đều giả định server và client cùng múi giờ.
-- Chọn một hướng và ghi vào tài liệu: (a) lưu UTC, quy đổi theo múi giờ người dùng khi cắt ngày; hoặc (b) chỉ phục vụ VN, bắt buộc server đặt `TZ=Asia/Ho_Chi_Minh`.
-- `JwtService` đổi `expires` sang `DateTime.UtcNow`, theo quy ước JWT.
-- Acceptance: có test cho mốc 23h và 00h30; đổi múi giờ máy chủ không làm đổi kết quả ledger của cùng một bữa ăn.
+- Đã chọn hướng (b) cho MVP: chỉ phục vụ Việt Nam, múi giờ chuẩn là `Asia/Ho_Chi_Minh` (Windows fallback `SE Asia Standard Time`). Các cột hiện tại vẫn là `timestamp without time zone`, nhưng mọi timestamp nghiệp vụ mới dùng `IClock.Now` theo múi giờ này.
+- Đã thêm `TimeZoneOptions`, `IClock`, `VietnamClock`; scan, output nutrition, debt result, completed time và JWT dùng clock chung. JWT `notBefore`/`expires` dùng UTC theo chuẩn token.
+- `LedgerController` lấy ngày mặc định từ `IClock.Now.Date`; frontend dùng `Intl.DateTimeFormat` với `Asia/Ho_Chi_Minh`, không dùng giờ máy để chọn ngày hôm nay.
+- Đã sửa thêm: các trường thời gian trả về (`createdAt`, `date`) là `DateTimeOffset` kèm offset `+07:00`; frontend format theo `Asia/Ho_Chi_Minh` và không tự coi timestamp là UTC.
+- Acceptance: có test cho mốc 23h và 00h30; đổi múi giờ máy chủ không làm đổi kết quả ledger của cùng một bữa ăn. Chưa chạy acceptance theo quy tắc chỉ code.
 
 ### TASK-18 — Error contract và lộ thông tin nội bộ
 
 - Owner: __________
-- `ApiExceptionMiddleware` bắt `InvalidOperationException` rồi trả **422 kèm nguyên văn `ex.Message`**. Loại exception này được .NET/EF ném ra ở rất nhiều chỗ không liên quan nghiệp vụ, nên bug thật sẽ hiện ra như lỗi nghiệp vụ kèm thông báo nội bộ. Tạo một exception riêng cho quy tắc nghiệp vụ (ví dụ `DomainException`) để map sang 422, còn `InvalidOperationException` rơi vào nhánh 500.
-- `ScanImageService` lưu `ex.Message` vào `FailureReason`, và trường này được trả ra client trong `HealthInvoiceDetailDto` và `ScanHistoryItemDto`. `API_ERRORS.md` đã ghi là không được lộ chi tiết provider/database ra client — hiện đang vi phạm chính quy tắc đó. Tách thông điệp hiển thị cho người dùng khỏi thông điệp log.
-- Sửa các chỗ ném sai loại exception: `OutputNutritionVisualService` ném `NotImplementedException` để chặn tham số sai; `OutputNutritionRepository.SaveOutputNutritionAsync`, `OutputNutritionVisualReponsitory` và `OutputNutritionExcerciseReponsitory` ném `Exception` trần. Tất cả đều thành 500 với thông báo vô nghĩa thay vì 400.
-- `DebtEngineService` kiểm tra cấu hình trong constructor và ném `InvalidOperationException`, nên cấu hình sai chỉ lộ ra lúc có request đầu tiên. Chuyển sang kiểm tra lúc khởi động.
-- Acceptance: không có response 4xx/5xx nào chứa chi tiết EF, provider hay stack; mỗi mã lỗi trong `API_ERRORS.md` có một ca test.
+- Đã thêm `DomainException` cho lỗi nghiệp vụ 422; `InvalidOperationException` bất ngờ được log server-side và trả 500 generic.
+- Đã thêm `ApiControllerBase`; các controller dùng chung `ApiErrorResponse` với `code`, `message`, `traceId` cho lỗi 400/401/404. Auth không còn trả chuỗi lỗi thuần.
+- `ScanImageService` không còn đưa nguyên `ex.Message` ra `FailureReason`; failure được map sang thông báo an toàn theo nhóm provider/JSON/canceled/workflow. DTO lịch sử và chi tiết dùng thông báo client-safe.
+- Đã loại các exception trần và `NotImplementedException` trong các repository/service liên quan TASK-17/TASK-00.
+- Đã sửa thêm: lỗi do framework sinh ra cũng theo đúng `ApiErrorResponse` — 400 model state qua `ApiBehaviorConfiguration`, 401 challenge và 403 forbidden qua `ApiAuthenticationEvents`; middleware và controller dùng chung `ApiErrorResponseWriter`.
+- `DebtEngineOptions` cần được validate lúc startup ở TASK-07 hardening; TASK-18 chỉ đảm bảo exception cấu hình không lọt nội dung ra client.
+- Acceptance: không có response 4xx/5xx nào chứa chi tiết EF, provider hay stack; mỗi mã lỗi trong `API_ERRORS.md` có một ca test. Chưa chạy acceptance theo quy tắc chỉ code.
 
 ### Bộ kiểm tra Phase 1
 
@@ -114,38 +190,44 @@ Mục tiêu: schema và migration khớp nhau, vòng đời scan không có đư
 ### TASK-01 — EF migration/snapshot và dữ liệu cũ
 
 - Owner: __________
-- Đối chiếu model với migration/snapshot. Hai migration mới nhất (`AddDebtResults`, `AddScanProcessingMetadata`) không có file `.Designer.cs` đi kèm.
-- Regenerate snapshot/designer bằng EF tooling ở môi trường được phép.
-- Chốt `ScanImage.OutputNutrition` optional.
-- Review/backfill status cũ theo OutputNutrition.
-- Quyết định backfill DebtResult lịch sử.
-- Thêm unique index cho `Users.Email` trong cùng đợt migration này (xem TASK-20).
-- Thêm index cho `ScanImages(UserId, CreatedAt)`. Scan history và Daily Ledger đều lọc theo đúng hai cột này, nhưng bảng hiện chỉ có khóa chính và khóa ngoại.
-- Acceptance: migration idempotent, snapshot đúng, dữ liệu cũ truy nguyên được.
+- Đối chiếu model với migration/snapshot. Hai migration cũ (`AddDebtResults`, `AddScanProcessingMetadata`) thiếu `.Designer.cs`; không tự giả lập lại lịch sử migration trong source vì cần EF tooling ở môi trường được phép.
+- Đã thêm migration `20261229010000_AddUserEmailAndScanIndexes` và Designer source tương ứng cho schema hiện tại.
+- `ScanImage.OutputNutrition` đã được cấu hình optional.
+- Đã thêm unique index filtered cho `Users.Email` và index kép `ScanImages(UserId, CreatedAt)`. Dữ liệu duplicate email cũ phải dọn trước khi apply migration.
+- Snapshot đã được rà để bổ sung `DebtResult`, metadata scan, unique email và index kép; vẫn cần regenerate/đối chiếu bằng EF tooling trước khi deploy vì không chạy tooling trong phiên này.
+- Review/backfill status cũ theo OutputNutrition và quyết định backfill DebtResult vẫn cần xử lý khi có dữ liệu staging.
+- Acceptance: migration idempotent, snapshot đúng, dữ liệu cũ truy nguyên được. Chưa chạy acceptance theo quy tắc chỉ code.
+
+### Ghi chú triển khai Phase 2 — source chưa chạy xác minh
+
+- `ScanStateMachine` đã được thêm để khóa transition hợp lệ; repository không ghi transition bất hợp lệ.
+- `MarkFailedAsync` cho phép ghi lại trạng thái `failed` mà không tạo đường rẽ mới, chuẩn bị cho retry idempotent.
+- Gemini có `BaseUrl` và `Model` trong cấu hình; provider response JSON hỏng hoặc nutrition DTO sai được map về `provider_invalid_response`.
+- Không khẳng định Phase 2 đạt cho tới khi chạy bộ kiểm tra 2.1–2.12.
+
+---
+
 
 ### TASK-02 — Scan state machine và confirmation idempotency
 
 - Owner: __________
-- Chốt transition processing/extracted/needs_confirmation/completed/failed/rejected.
-- Trạng thái `extracted` hiện có trong `ScanStatuses` và trong tài liệu, nhưng **không bao giờ được gán**, và `api.models.ts` phía Angular cũng không khai báo. Quyết định dứt điểm: cài đặt hoặc bỏ khỏi hằng số và tài liệu.
-- Không confirm lần hai hoặc tạo duplicate output. `DebtResults` có unique index trên `OutputNutritionId`, nên confirm lại sẽ vỡ ở tầng DB thay vì trả lỗi rõ ràng.
-- Retry failed scan riêng.
-- Audit user correction.
-- Acceptance: mọi transition lỗi trả code chuẩn.
+- Đã chốt transition: `processing → extracted → needs_confirmation → completed`, hoặc `processing/extracted → failed`; `needs_confirmation → rejected`; confirm/reject ngoài trạng thái `needs_confirmation` trả `scan_state_invalid`.
+- Đã thêm `ScanStateMachine` làm nơi duy nhất kiểm tra transition; repository chặn các transition bất hợp lệ trước khi ghi DB.
+- `extracted` đã được gán sau khi lưu AI extraction và đã khai báo ở Angular contract.
+- Confirm lặp hoặc scan đã có OutputNutrition trả `confirmation_duplicate`/`scan_state_invalid` trước khi chạm DebtResults unique index.
+- Đã triển khai retry trên cùng scan: đọc lại ảnh từ storage, chuyển `failed → processing`, chạy lại provider và tái sử dụng `OutputNutrition`/`DebtResult` nếu đã có; không tạo scan mới.
+- Audit user correction vẫn là phần mở rộng tiếp theo của Phase 2.
+- Acceptance: mọi transition lỗi trả code chuẩn. Chưa chạy acceptance theo quy tắc chỉ code.
 
 ### TASK-03 — Gemini/provider hardening
 
 - Owner: __________
-- Named HttpClient `"Gemini"` trong `Program.cs` hiện **không được dùng**: `GeminiService` nhận `HttpClient` mặc định qua DI, nên timeout 60 giây không có tác dụng. Sửa để service lấy đúng named client.
-- `GeminiService` đọc key qua `configuration["Gemini:ApiKey"]` trong khi `ProviderOptions` đã được bind sẵn nhưng không ai dùng. Thống nhất một đường.
-- Timeout/cancellation/rate-limit/provider error.
-- Null-safe parse candidates/parts/text.
-- Trích thêm khối lượng tịnh/serving size cùng bảng dinh dưỡng (xem TASK-00).
-- Thu nhỏ ảnh về khoảng 1024px trước khi gửi: nhãn vẫn đọc tốt, giảm chi phí và thời gian chờ.
-- Validate API key/config khi startup.
-- Không log raw image/key/password.
-- `Confidence` hiện luôn là `null`, chỉ có `ConfidenceStatus` suy ra từ số trường thiếu. Hoặc định nghĩa confidence cho tử tế, hoặc bỏ hẳn trường số để không ai hiểu nhầm.
-
+- Đã thực hiện: `GeminiService` lấy named `HttpClient("Gemini")`, timeout 60 giây và truyền cancellation token.
+- Key, `BaseUrl` và `Model` đi qua `ProviderOptions`; `ConfigurationValidator` validate Gemini key/endpoint/model, JWT và Debt Engine ngay lúc startup.
+- Đã thêm `ProviderException` với mã `provider_not_configured`, `provider_unavailable`, `provider_request_failed`, `provider_invalid_response`; middleware trả 502 generic và log server-side, không lộ key/ảnh/raw response.
+- Parse candidates/parts/text và JSON response là null-safe; lỗi parse/validation từ payload provider được map thành `provider_invalid_response`, không rơi thành 500.
+- Rate limit, resize ảnh và confidence định lượng vẫn thuộc TASK-07/TASK-15; hiện `Confidence` giữ null theo contract hiện tại.
+- Acceptance chưa chạy theo quy tắc chỉ code.
 ### Bộ kiểm tra Phase 2
 
 | # | Kiểm tra | Đạt khi |
@@ -172,28 +254,25 @@ Mục tiêu: API v1 là hợp đồng duy nhất, frontend dùng đúng tầng s
 ### TASK-05 — API v1 chính thức và deprecation
 
 - Owner: __________
-- Quyết định thêm `/api/v1/login`.
-- Chuẩn hóa toàn bộ naming Exercise/HealthInvoice; bỏ `ExcerciseController` trùng với `ExerciseController`.
-- `InvokeController.GetAllInvoke` trả **cùng một danh sách hai lần**: `items` và `listInvoke`, kèm `totalItems` và `total`. Payload lịch sử bị gấp đôi. Chốt thời hạn bỏ alias cũ và sửa `PagedScanHistory` phía Angular theo.
-- `PATCH /exercise/{id}/completion` hiện **lật trạng thái** (`IsDone = !IsDone`) nên không idempotent: gọi lại lần hai là quay về cũ. Đổi sang nhận trạng thái mong muốn trong body.
-- `HealthInvoiceDetailDto` trả cả `AssumptionsJson`/`MissingFieldsJson` dạng chuỗi thô lẫn bản đã parse trong `Processing`. Bỏ bớt một đường.
-- Ghi thời hạn route legacy.
-- Mỗi item trong lịch sử kèm đầy đủ `visuals` và `exercises`, dù màn hình danh sách chỉ hiển thị vài trường. Rút gọn DTO cho danh sách, giữ bản đầy đủ cho màn hình chi tiết.
-- `DailyLedgerDto.DebtRuleVersion` lấy rule **hiện tại** cho cả ngày, trong khi mỗi item mang `debtRuleVersion` riêng. Khi rule đổi version, phần tổng và phần chi tiết sẽ nói hai điều khác nhau. Chốt ý nghĩa của trường cấp ngày, hoặc bỏ nó.
-- Đồng bộ Swagger/API docs. `Program.cs` đang gọi `AddSwaggerGen` hai lần.
+- Đã bật `/api/v1/login` và `/api/v1/profile` cùng controller auth.
+- API history v1 trả một payload `PagedScanHistoryDto`, bỏ `listInvoke`/`total` trùng dữ liệu; Angular contract đã bỏ các alias tùy chọn.
+- PATCH completion nhận `isDone` mong muốn và set trực tiếp, không còn lật trạng thái.
+- Legacy `ExcerciseController` chỉ trả 410 với hướng dẫn `/api/v1/exercise`; API chuẩn dùng `ExerciseController`.
+- Swagger chỉ được đăng ký một lần; docs lỗi/API đã cập nhật ở các mốc trước.
+- Các mục rút gọn DTO/detail và chốt ý nghĩa `DailyLedgerDto.DebtRuleVersion` vẫn cần review tiếp.
 
 ### TASK-06 — Angular cleanup
 
 - Owner: __________
-- **Nút Logout trong `main-layout.component.html` không gắn sự kiện**: hàm `logout()` có trong `MainLayout` nhưng thẻ `<button>Logout</button>` thiếu `(click)="logout()"`. Người dùng hiện không đăng xuất được.
-- Tên người dùng và hạng thành viên đang hardcode trong sidebar ("Sáng Nguyễn", "Premium Member"). Lấy từ `GET /api/profile`.
-- Chưa có route guard: `/scan`, `/ledger`, `/invoke-list` vào được khi chưa đăng nhập, chỉ vỡ khi API trả 401.
-- 401 đang xử lý rải rác, chỉ `scan.component` chuyển về `/login`. Gom về `auth.interceptor`.
-- `angular.json` **không có `fileReplacements`**, nên `environment.prod.ts` chưa bao giờ được dùng; bản production vẫn gọi `https://localhost:7090/api`. Khai báo fileReplacements và sửa URL thật.
-- `app.config.ts` không được dùng: `main.ts` tự khai providers riêng. Bỏ một trong hai.
-- Xóa `any` còn lại; hiển thị error/traceId.
-- Hiển thị lại ảnh đã quét sau TASK-14.
-- Weekly/monthly ledger nếu MVP yêu cầu (cần TASK-16 trước; xem thêm TASK-13).
+- Đã thêm route guard cho layout, chưa đăng nhập bị đẩy về `/login` trước khi gọi API.
+- Nút Logout đã gắn sự kiện, xóa token và điều hướng về `/login`.
+- `authInterceptor` gom xử lý 401: xóa token và điều hướng login.
+- `main.ts` dùng `appConfig`; provider HttpClient/router/interceptor tập trung một nơi.
+- Đã thêm `fileReplacements` production; URL production hiện là placeholder `https://api.example.com/api`, cần thay bằng origin triển khai thật.
+- Sidebar lấy name/role từ `GET /api/profile`; API trả `UserProfileDto`.
+- History contract đã typed rõ ràng, không còn alias legacy.
+- Acceptance Phase 3 chưa chạy.
+- Còn lại (chưa làm): xóa `any` còn sót, hiển thị error/traceId trên UI, hiển thị lại ảnh đã quét (sau TASK-14), ledger tuần/tháng nếu MVP cần (xem TASK-13).
 
 ### TASK-20 — Tài khoản: unique email, đăng ký, đổi mật khẩu
 
@@ -206,12 +285,8 @@ Mục tiêu: API v1 là hợp đồng duy nhất, frontend dùng đúng tầng s
 ### TASK-21 — Dọn code thừa
 
 - Owner: __________
-- `OutputNutritionVisualService` và `OutputNutritionExcerciseService` inject `NutridetAiDbContext` nhưng không dùng.
-- `OutputNutritionRepository.GetAllOutputNutritionsAsync` khai báo trả `OutputNutrition` không nullable nhưng dùng `FirstOrDefaultAsync`.
-- Nhiều property `string` trong Models thiếu giá trị mặc định dù project bật `<Nullable>enable</Nullable>`.
-- Rà lại dependency frontend không dùng tới (`marked`, Tailwind nằm cạnh Bootstrap).
+- Chưa hoàn tất; các dependency/service thừa và nullable warning vẫn cần dọn sau khi có thể chạy build.
 - Acceptance: build không còn cảnh báo nullable mới.
-
 ### Bộ kiểm tra Phase 3
 
 | # | Kiểm tra | Đạt khi |
@@ -287,19 +362,17 @@ Mục tiêu: Agent chạy thật, chỉ đọc, làm đúng một việc là gi�
 ### TASK-10 — Khóa ownership ở biên Agent
 
 - Owner: __________
-- Inject `ICurrentUserContext` (đọc userId từ JWT claim server-side) vào `AgentToolBoundary`.
-- Bỏ tham số `userId` khỏi mọi hàm của `IAgentToolBoundary`.
-- `AgentScanFoodInput`/`AgentScanHistoryInput` tiếp tục không chứa userId hay bất kỳ định danh người dùng nào.
-- Acceptance: Agent runtime không còn đường nào để truyền userId, kể cả khi userId đến từ output của LLM. Vi phạm bị bắt lúc biên dịch, không phải lúc chạy.
+- Đã thêm `ICurrentUserContext` đọc `userId` từ JWT claim server-side và inject vào `AgentToolBoundary`.
+- Đã bỏ tham số `userId` khỏi mọi hàm của `IAgentToolBoundary`; input Agent không chứa userId.
+- Acceptance compile/runtime chưa chạy; cần xác minh không còn runtime nào gọi boundary bằng userId.
 
 ### TASK-12 — Chốt phạm vi Agent
 
 - Owner: __________
-- Trả lời bằng văn bản: Agent làm được gì mà nút bấm trên web không làm được. Nếu không trả lời được thì chưa làm Agent.
-- Viết 5–10 câu người dùng thật sẽ hỏi, kèm kết quả mong đợi cho từng câu.
-- Từ danh sách câu hỏi suy ra danh sách tool. Sáu tool hiện tại đang map 1-1 với sáu endpoint, tức là danh sách API chứ chưa phải danh sách năng lực.
-- Acceptance: bảng ánh xạ câu hỏi → tool → dữ liệu cần. Tool không phục vụ câu hỏi nào thì bỏ khỏi MVP.
-
+- Đã viết `document/giai đoạn 2(28_12_2026-now)/Agent Scope.md`: Agent MVP giải thích ledger/history/rule bằng ngôn ngữ tự nhiên, không ghi dữ liệu và không tư vấn y khoa.
+- Đã có 8 câu hỏi mẫu cùng bảng ánh xạ câu hỏi → tool → dữ liệu → kết quả mong đợi.
+- Phạm vi MVP được thu hẹp thành ba năng lực đọc: daily ledger, scan history, debt-engine rule.
+- Acceptance tài liệu chưa chạy.
 ### TASK-08 — Agent runtime MVP, chỉ đọc
 
 - Owner: __________

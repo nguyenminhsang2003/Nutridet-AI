@@ -7,24 +7,19 @@ namespace nutridet_ai_api.Services
 {
     public class OutputNutritionExcerciseService : IOutputNutritionExcerciseService
     {
-        private readonly NutridetAiDbContext _context;
         private readonly INutritionExcerciseRuleReponsitory _nutritionExcerciseRuleReponsitory;
         private readonly IOutputNutritionRepository _outputNutritionRepository;
         private readonly IOutputNutritionExcerciseReponsitory _outputNutritionExcerciseReponsitory;
-        private readonly IScanImageRepository _scanImageRepository;
 
 
-        public OutputNutritionExcerciseService(NutridetAiDbContext context, 
+        public OutputNutritionExcerciseService(
                                             INutritionExcerciseRuleReponsitory nutritionExcerciseRuleReponsitory,
                                             IOutputNutritionRepository outputNutritionRepository,
-                                            IOutputNutritionExcerciseReponsitory outputNutritionExcerciseReponsitory,
-                                            IScanImageRepository scanImageRepository)
+                                            IOutputNutritionExcerciseReponsitory outputNutritionExcerciseReponsitory)
         {
-            _context = context;
             _nutritionExcerciseRuleReponsitory = nutritionExcerciseRuleReponsitory;
             _outputNutritionRepository = outputNutritionRepository;
             _outputNutritionExcerciseReponsitory = outputNutritionExcerciseReponsitory;
-            _scanImageRepository = scanImageRepository;
         }
 
         public async Task<List<OutputNutritionExcerciseDto>> CreateExercisesAsync(int scanImageId, int outputNutritionId, int userId)
@@ -44,13 +39,6 @@ namespace nutridet_ai_api.Services
 
             var listNutritionExcerciseRule = await _nutritionExcerciseRuleReponsitory.GetAllNutritionExcerciseRuleAsync();
 
-            // The scan remains visible after exercise calculation. Soft-delete is a separate concern.
-            var scanImage = await _scanImageRepository.GetInvokeAsync(scanImageId, userId);
-            if (scanImage == null)
-            {
-                throw new KeyNotFoundException("Scan image was not found for the current user.");
-            }
-
             // Avoid creating duplicate exercise rows if this operation is retried.
             if (outputNutrition.OutputNutritionExcercises.Count > 0)
             {
@@ -66,7 +54,7 @@ namespace nutridet_ai_api.Services
                 }).ToList();
             }
 
-            var outputNutritionDto = new OutputNutritionDto()
+            var outputNutritionDto = new OutputNutritionDto
             {
                 energyKcal = outputNutrition.EnergyKcal,
                 carbohydrateG = outputNutrition.CarbohydrateG,
@@ -78,12 +66,25 @@ namespace nutridet_ai_api.Services
                 sodiumMg = outputNutrition.SodiumMg,
                 cholesterolMg = outputNutrition.CholesterolMg
             };
-            var result = typeof(OutputNutritionDto).GetProperties()
-                        .Select(p => new
-                        {
-                            Name = p.Name,
-                            Value = p.GetValue(outputNutritionDto)
-                        }).ToList();
+            outputNutritionDto.Validate();
+
+            var nutritionProperties = new Dictionary<string, decimal?>
+            {
+                [nameof(OutputNutritionDto.energyKcal)] = outputNutritionDto.energyKcal,
+                [nameof(OutputNutritionDto.carbohydrateG)] = outputNutritionDto.carbohydrateG,
+                [nameof(OutputNutritionDto.sugarG)] = outputNutritionDto.sugarG,
+                [nameof(OutputNutritionDto.proteinG)] = outputNutritionDto.proteinG,
+                [nameof(OutputNutritionDto.fatG)] = outputNutritionDto.fatG,
+                [nameof(OutputNutritionDto.saturatedFatG)] = outputNutritionDto.saturatedFatG,
+                [nameof(OutputNutritionDto.fiberG)] = outputNutritionDto.fiberG,
+                [nameof(OutputNutritionDto.sodiumMg)] = outputNutritionDto.sodiumMg,
+                [nameof(OutputNutritionDto.cholesterolMg)] = outputNutritionDto.cholesterolMg
+            };
+            var result = nutritionProperties.Select(item => new
+            {
+                Name = item.Key,
+                Value = item.Value
+            }).ToList();
 
             foreach (var item in result)
             {
@@ -96,6 +97,11 @@ namespace nutridet_ai_api.Services
                 outputNutritionExcercise.OriginalValue = item.Value as decimal?;
 
                 if (outputNutritionExcercise.OriginalValue == null || outputNutritionExcercise.OriginalValue <= 0) continue;
+
+                if (nutritionVisualRule.ReferenceAmount <= 0)
+                {
+                    continue;
+                }
 
                 outputNutritionExcercise.Excercise = nutritionVisualRule.Excercise;
                 outputNutritionExcercise.ExcerciseValue = outputNutritionExcercise.OriginalValue / nutritionVisualRule.ReferenceAmount;
@@ -118,9 +124,9 @@ namespace nutridet_ai_api.Services
 
             return listResults;
         }
-        public async Task<bool> ChangeIsDoneAsync(int id, int userId)
+        public async Task<bool> SetIsDoneAsync(int id, int userId, bool isDone)
         {
-            return await _outputNutritionExcerciseReponsitory.ChangeIsDoneAsync(id, userId);
+            return await _outputNutritionExcerciseReponsitory.SetIsDoneAsync(id, userId, isDone);
         }
     }
 }

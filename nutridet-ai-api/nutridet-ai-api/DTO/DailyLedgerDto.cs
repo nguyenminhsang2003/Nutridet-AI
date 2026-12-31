@@ -3,7 +3,7 @@ namespace nutridet_ai_api.DTO
     public class DailyLedgerItemDto
     {
         public int ScanImageId { get; set; }
-        public DateTime CreatedAt { get; set; }
+        public DateTimeOffset CreatedAt { get; set; }
         public string DebtRuleVersion { get; set; } = string.Empty;
         public OutputNutritionDto Nutrition { get; set; } = new();
         public decimal SugarCubes { get; set; }
@@ -13,7 +13,7 @@ namespace nutridet_ai_api.DTO
 
     public class DailyLedgerDto
     {
-        public DateTime Date { get; set; }
+        public DateTimeOffset Date { get; set; }
         public string DebtRuleVersion { get; set; } = string.Empty;
         public int ScanCount { get; set; }
         public decimal TotalCalories { get; set; }

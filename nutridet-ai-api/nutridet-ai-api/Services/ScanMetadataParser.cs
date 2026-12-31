@@ -11,7 +11,9 @@ namespace nutridet_ai_api.Services
             return new ScanProcessingStatusDto
             {
                 Status = scan.Status,
-                FailureReason = scan.FailureReason,
+                FailureReason = scan.Status == ScanStatuses.Failed
+                    ? ScanFailureReason.ToClientMessage(new ScanProcessingException(scan.FailureReason))
+                    : null,
                 AiProvider = scan.AiProvider,
                 AiModel = scan.AiModel,
                 PromptVersion = scan.PromptVersion,

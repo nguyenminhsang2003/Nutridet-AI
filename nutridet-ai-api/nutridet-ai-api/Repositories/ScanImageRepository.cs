@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using nutridet_ai_api.Infrastructure;
 using nutridet_ai_api.Models;
 using nutridet_ai_api.Repositories.IRepositories;
+using nutridet_ai_api.Services.IService;
 using System.Linq;
 
 namespace nutridet_ai_api.Repositories
@@ -10,11 +12,16 @@ namespace nutridet_ai_api.Repositories
     {
         private readonly NutridetAiDbContext _context;
         private readonly IOutputNutritionRepository _outputNutritionRepository;
+        private readonly IClock _clock;
 
-        public ScanImageRepository(NutridetAiDbContext context, IOutputNutritionRepository outputNutritionRepository)
+        public ScanImageRepository(
+            NutridetAiDbContext context,
+            IOutputNutritionRepository outputNutritionRepository,
+            IClock clock)
         {
             _context = context;
             _outputNutritionRepository = outputNutritionRepository;
+            _clock = clock;
         }
 
         public async Task<IDbContextTransaction> BeginTransactionAsync()
@@ -22,15 +29,19 @@ namespace nutridet_ai_api.Repositories
             return await _context.Database.BeginTransactionAsync();
         }
 
-        public async Task<ScanImage> CreateProcessingScanAsync(string imageBase64, int userId)
+        public async Task<ScanImage> CreateProcessingScanAsync(string imageUrl, int userId)
         {
-            var imageUrl = imageBase64.Length > 500 ? null : imageBase64;
+            if (string.IsNullOrWhiteSpace(imageUrl))
+            {
+                throw new ArgumentException("imageUrl is required.", nameof(imageUrl));
+            }
+
             var scanImage = new ScanImage
             {
                 UserId = userId,
                 ImageUrl = imageUrl,
                 Status = ScanStatuses.Processing,
-                CreatedAt = DateTime.Now,
+                CreatedAt = _clock.Now,
                 IsDelete = false
             };
 
@@ -57,6 +68,7 @@ namespace nutridet_ai_api.Repositories
                 throw new KeyNotFoundException("Scan was not found.");
             }
 
+            ScanStateMachine.EnsureCanTransition(scan.Status, ScanStatuses.Extracted);
             scan.RawTextResponse = rawResponse;
             scan.ParsedNutritionJson = parsedNutritionJson;
             scan.AiProvider = provider;
@@ -73,17 +85,23 @@ namespace nutridet_ai_api.Repositories
         public async Task<ScanImage?> GetForNutritionConfirmationAsync(int scanImageId, int userId)
         {
             return await _context.ScanImages
+                .Include(s => s.OutputNutrition)
                 .FirstOrDefaultAsync(s =>
                     s.ScanImageId == scanImageId &&
                     s.UserId == userId &&
                     !s.IsDelete);
         }
 
-        public async Task UpdateParsedNutritionAsync(
-            int scanImageId,
-            int userId,
-            string parsedNutritionJson,
-            string? confidenceStatus = "user_confirmed")
+        public async Task<ScanImage?> GetForRetryAsync(int scanImageId, int userId)
+        {
+            return await _context.ScanImages
+                .FirstOrDefaultAsync(s =>
+                    s.ScanImageId == scanImageId &&
+                    s.UserId == userId &&
+                    !s.IsDelete);
+        }
+
+        public async Task MarkRetryingAsync(int scanImageId, int userId)
         {
             var scan = await _context.ScanImages.FirstOrDefaultAsync(s =>
                 s.ScanImageId == scanImageId &&
@@ -95,10 +113,42 @@ namespace nutridet_ai_api.Repositories
                 throw new KeyNotFoundException("Scan image was not found for the current user.");
             }
 
+            ScanStateMachine.EnsureCanRetry(scan.Status);
+            ScanStateMachine.EnsureCanTransition(scan.Status, ScanStatuses.Processing);
+            scan.Status = ScanStatuses.Processing;
+            scan.FailureReason = null;
+            scan.CompletedAt = null;
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task UpdateParsedNutritionAsync(
+            int scanImageId,
+            int userId,
+            string parsedNutritionJson,
+            string? confidenceStatus = "user_confirmed",
+            string? assumptionsJson = null)
+        {
+            var scan = await _context.ScanImages.FirstOrDefaultAsync(s =>
+                s.ScanImageId == scanImageId &&
+                s.UserId == userId &&
+                !s.IsDelete);
+
+            if (scan == null)
+            {
+                throw new KeyNotFoundException("Scan image was not found for the current user.");
+            }
+
+            if (scan.Status != ScanStatuses.Extracted && scan.Status != ScanStatuses.NeedsConfirmation)
+            {
+                throw new DomainException(
+                    "Nutrition can only be updated while the scan is being processed or awaiting confirmation.",
+                    "scan_state_invalid");
+            }
+
             scan.ParsedNutritionJson = parsedNutritionJson;
             scan.ConfidenceStatus = confidenceStatus;
             scan.MissingFieldsJson = "[]";
-            scan.AssumptionsJson = "[\"Nutrition values confirmed or edited by user.\"]";
+            scan.AssumptionsJson = assumptionsJson ?? "[\"Nutrition values confirmed or edited by user.\"]";
             scan.FailureReason = null;
             await _context.SaveChangesAsync();
         }
@@ -115,6 +165,7 @@ namespace nutridet_ai_api.Repositories
                 throw new KeyNotFoundException("Scan image was not found for the current user.");
             }
 
+            ScanStateMachine.EnsureCanTransition(scan.Status, ScanStatuses.Rejected);
             scan.Status = ScanStatuses.Rejected;
             scan.CompletedAt = null;
             await _context.SaveChangesAsync();
@@ -128,8 +179,9 @@ namespace nutridet_ai_api.Repositories
                 throw new KeyNotFoundException("Scan was not found.");
             }
 
+            ScanStateMachine.EnsureCanTransition(scan.Status, ScanStatuses.Completed);
             scan.Status = ScanStatuses.Completed;
-            scan.CompletedAt = DateTime.Now;
+            scan.CompletedAt = _clock.Now;
             scan.FailureReason = null;
             await _context.SaveChangesAsync();
         }
@@ -142,6 +194,7 @@ namespace nutridet_ai_api.Repositories
                 throw new KeyNotFoundException("Scan was not found.");
             }
 
+            ScanStateMachine.EnsureCanTransition(scan.Status, ScanStatuses.NeedsConfirmation);
             scan.Status = ScanStatuses.NeedsConfirmation;
             scan.CompletedAt = null;
             await _context.SaveChangesAsync();
@@ -155,6 +208,10 @@ namespace nutridet_ai_api.Repositories
                 return;
             }
 
+            if (!string.Equals(scan.Status, ScanStatuses.Failed, StringComparison.Ordinal))
+            {
+                ScanStateMachine.EnsureCanTransition(scan.Status, ScanStatuses.Failed);
+            }
             scan.Status = ScanStatuses.Failed;
             scan.FailureReason = failureReason.Length > 500 ? failureReason[..500] : failureReason;
             await _context.SaveChangesAsync();
@@ -189,6 +246,7 @@ namespace nutridet_ai_api.Repositories
                     ScanImageId = s.ScanImageId,
                     UserId = s.UserId,
                     ImageUrl = s.ImageUrl,
+                    ParsedNutritionJson = s.ParsedNutritionJson,
                     AiProvider = s.AiProvider,
                     AiModel = s.AiModel,
                     PromptVersion = s.PromptVersion,
@@ -220,7 +278,12 @@ namespace nutridet_ai_api.Repositories
                 .FirstOrDefaultAsync();
         }
 
-        public async Task<(List<ScanImage> Items, int TotalItems)> GetAllScanImagesByUserIdAsync(int userId, DateTime? startDate, DateTime? endDate, int page, int pageSize)
+        public async Task<(List<ScanImage> Items, int TotalItems)> GetAllScanImagesByUserIdAsync(
+            int userId,
+            DateTime? startDate,
+            DateTime? endDate,
+            int page,
+            int pageSize)
         {
             var query = _context.ScanImages.AsNoTracking().Where(s => s.UserId == userId && !s.IsDelete);
             if (startDate.HasValue)
@@ -243,6 +306,7 @@ namespace nutridet_ai_api.Repositories
                 {
                     ScanImageId = s.ScanImageId,
                     ImageUrl = s.ImageUrl,
+                    ParsedNutritionJson = s.ParsedNutritionJson,
                     AiProvider = s.AiProvider,
                     AiModel = s.AiModel,
                     PromptVersion = s.PromptVersion,
@@ -269,4 +333,3 @@ namespace nutridet_ai_api.Repositories
         }
     }
 }
-

@@ -2,7 +2,7 @@
 
 Tài liệu hợp đồng backend hiện hành: endpoint, trạng thái scan, lỗi, validation, quy tắc Debt Engine và biên gọi cho Agent.
 
-> Đã đối chiếu với code ngày **29/12/2026**. Những chỗ tài liệu và code chưa khớp đều được ghi rõ là *hiện trạng*.
+> Đã đối chiếu với code ngày **29/12/2026**, cập nhật **31/12/2026** sau khi build + test chạy xanh. Các endpoint Phase 4–5 (register, đổi mật khẩu, Agent, health, rate limit) đã được bổ sung.
 
 ## Nguyên tắc chung
 
@@ -16,10 +16,16 @@ Tài liệu hợp đồng backend hiện hành: endpoint, trạng thái scan, l�
 
 ```text
 POST /api/login
+POST /api/v1/login
 GET  /api/profile
+GET  /api/v1/profile
+POST /api/v1/register
+POST /api/v1/change-password
 ```
 
-`login` trả JWT; password không nằm trong response. Alias `/api/v1/login` chưa bật, là việc trong `PROJECT_TASK_PLAN.md`.
+`login` trả JWT; password không nằm trong response. Alias `/api/v1/login` và `/api/v1/profile` đã bật. `register` tạo tài khoản (email unique); `change-password` đổi mật khẩu của chính người dùng. Login có rate limit theo IP (10 lần / 5 phút).
+
+Tạo tài khoản bằng CLI khi vận hành: `dotnet run -- --create-user --email <e> --password <p> [--name <n>] [--role <r>]`.
 
 ### API v1
 
@@ -32,9 +38,20 @@ GET   /api/v1/ledger/daily?date=YYYY-MM-DD
 GET   /api/v1/debt-engine/rule
 POST  /api/v1/exercise/create
 PATCH /api/v1/exercise/{exerciseId}/completion
+POST  /api/v1/agent/chat
 ```
 
 Route `/api/...` cũ được giữ tạm cho tương thích ngược. Thời hạn bỏ các route này là việc trong plan.
+
+Upload/scan có rate limit theo `userId` (trần mỗi ngày). `agent/chat` dùng chung policy rate limit với upload.
+
+### Vận hành
+
+```text
+GET /health
+```
+
+`/health` kiểm tra kết nối database và cấu hình provider, trả JSON chỉ gồm tên + trạng thái từng mục (không lộ chi tiết). Dùng cho readiness probe.
 
 ## Scan
 
@@ -55,7 +72,7 @@ failed
 rejected
 ```
 
-`extracted` hiện có trong hằng số và tài liệu nhưng **chưa bao giờ được gán** trong code, và client Angular cũng không khai báo. Cần chốt dứt điểm (xem TASK-02).
+`extracted` được gán sau khi lưu metadata AI; Angular cũng khai báo trạng thái này. Chỉ scan ở `needs_confirmation` mới được confirm hoặc reject; gọi lại trả lỗi contract chuẩn.
 
 ### Kết quả
 
@@ -106,9 +123,11 @@ GET /api/v1/invoke?page=1&pageSize=10&startDate=YYYY-MM-DD&endDate=YYYY-MM-DD
 GET /api/v1/ledger/daily?date=YYYY-MM-DD
 ```
 
-- History trả `items`, `page`, `pageSize`, `totalItems`, `totalPages`. Hiện còn trả kèm alias cũ `listInvoke` và `total` trỏ vào cùng dữ liệu, sẽ bỏ theo plan.
+- History trả `items`, `page`, `pageSize`, `totalItems`, `totalPages`. Client Angular đã bỏ các alias cũ `listInvoke`/`total` (type `PagedScanHistory` chỉ còn các field chuẩn trên).
 - Page mặc định 1, page size mặc định 10, tối đa 100.
 - Ledger trả tổng calo, tổng đường, tổng cục đường, tổng phút tập, tổng health score, rule version và danh sách item trong ngày.
+- MVP dùng múi giờ cố định `Asia/Ho_Chi_Minh`; `date` không truyền sẽ lấy ngày hiện tại theo múi giờ Việt Nam, không theo múi giờ máy chủ.
+- Các trường thời gian trả về (`createdAt`, `date`) có offset `+07:00`; client không được tự coi timestamp là UTC hoặc dùng múi giờ thiết bị để đổi ngày.
 
 ## Debt Engine
 
@@ -140,11 +159,22 @@ GET /api/v1/debt-engine/rule
 
 ## Hợp đồng lỗi
 
-Hiện có **hai dạng response lỗi khác nhau**, tuỳ lỗi phát sinh ở đâu.
+Mọi response lỗi dùng cùng một dạng `ApiErrorResponse`:
 
-### Dạng 1 — `ApiErrorResponse`
+```json
+{
+  "code": "not_found",
+  "message": "Health invoice was not found.",
+  "traceId": "00-...",
+  "details": null
+}
+```
 
-Do `ApiValidationFilter` và `ApiExceptionMiddleware` sinh ra:
+Lỗi nghiệp vụ 422 dùng `DomainException`; lỗi provider dùng 502 với mã provider-safe; lỗi hệ thống bất ngờ trả `internal_error` và chỉ ghi chi tiết trong log server.
+
+### Dạng chuẩn — `ApiErrorResponse`
+
+Do `ApiBehaviorConfiguration`, `ApiAuthenticationEvents` và `ApiExceptionMiddleware` sinh ra:
 
 ```json
 {
@@ -157,11 +187,16 @@ Do `ApiValidationFilter` và `ApiExceptionMiddleware` sinh ra:
 
 | Code | HTTP | Sinh ra khi |
 |---|---:|---|
-| `validation_failed` | 400 | `ApiValidationFilter` bắt được ModelState không hợp lệ; có `details` theo từng trường |
+| `validation_failed` | 400 | ModelState không hợp lệ; có `details` theo từng trường |
 | `invalid_argument` | 400 | Middleware bắt `ArgumentException` |
 | `not_found` | 404 | Middleware bắt `KeyNotFoundException` |
-| `invalid_operation` | 422 | Middleware bắt `InvalidOperationException` |
-| `internal_error` | 500 | Middleware bắt mọi exception còn lại |
+| `unauthorized` | 401 | Token thiếu, hết hạn hoặc claim không hợp lệ |
+| `forbidden` | 403 | Token hợp lệ nhưng không đủ quyền |
+| `domain_rule_failed` hoặc mã nghiệp vụ cụ thể | 422 | `DomainException` |
+| `request_canceled` | 499 | Request bị hủy |
+| `provider_not_configured` / `provider_unavailable` / `provider_request_failed` / `provider_invalid_response` | 502 | Lỗi nhà cung cấp AI; message cố định, không lộ tên provider, URL hay nội dung exception |
+| `internal_error` | 500 | Exception không dự kiến; chi tiết chỉ ở log server |
+
 
 Ví dụ lỗi validation:
 
@@ -176,28 +211,14 @@ Ví dụ lỗi validation:
 }
 ```
 
-### Dạng 2 — `{ "message": "..." }`
+### Quy tắc bảo mật lỗi
 
-Khi controller tự trả lỗi thì response **không có `code` và `traceId`**:
+- Không response nào chứa stack trace, chi tiết EF/database, API key, password hoặc raw provider response.
+- `FailureReason` của scan chỉ chứa thông báo nhóm an toàn cho người dùng; chi tiết nội bộ chỉ nằm trong log server.
+- `traceId` dùng để tra log phía server.
+- Lỗi do framework sinh ra (400 model state, 401 challenge, 403 forbidden) cũng dùng đúng dạng `ApiErrorResponse` này.
 
-```json
-{ "message": "userId is invalid" }
-```
-
-Áp dụng cho: toàn bộ 401 của các controller, 400 khi tham số đầu vào sai, 404 khi không tìm thấy, và 422 trong `ScanImageController`.
-
-Riêng `AuthController` trả 401 là **một chuỗi thuần**, không phải JSON object:
-
-```text
-"Username hoặc Password sai"
-```
-
-### Hiện trạng cần xử lý
-
-- Hai dạng response trên cần gộp về một. Client đang phải đoán xem đọc `message` ở đâu.
-- Mã `unauthorized` có trong tài liệu cũ nhưng **không có đường code nào sinh ra nó**.
-- `InvalidOperationException` bị map thành 422 kèm thông báo nội bộ, trong khi loại exception này được .NET và EF ném ra ở nhiều chỗ không liên quan nghiệp vụ.
-- `FailureReason` được gán từ `ex.Message` rồi trả ra client trong `HealthInvoiceDetailDto` và `ScanHistoryItemDto`, có thể lộ chi tiết provider hoặc database.
+TASK-18 đã chuẩn hóa các lỗi controller và middleware theo các quy tắc trên.
 
 Nguyên tắc cần giữ: **không lộ** stack trace, chi tiết database, API key hay response thô của provider ra client. `traceId` dành cho điều tra phía server.
 
@@ -218,4 +239,18 @@ GetScanHistoryAsync
 GetDebtEngineRule
 ```
 
-Theo plan, Agent MVP sẽ thu hẹp còn ba tool chỉ đọc (`GetDailyLedgerAsync`, `GetScanHistoryAsync`, `GetDebtEngineRule`), và `userId` sẽ bị bỏ khỏi chữ ký để Agent không có cách nào truyền định danh người dùng. Xem TASK-08, TASK-10 và TASK-12.
+Agent MVP (Phase 5) **đã triển khai**: biên `IAgentToolBoundary` thu hẹp còn **ba tool chỉ đọc** — `GetDailyLedgerAsync`, `GetScanHistoryAsync`, `GetDebtEngineRule` — và `userId` lấy từ claim phía server, không nằm trong chữ ký tool nên Agent không thể truyền định danh người dùng. Xem TASK-08, TASK-10, TASK-12.
+
+## Agent chat
+
+```text
+POST /api/v1/agent/chat
+```
+
+Yêu cầu JWT. Agent chạy vòng gọi tool qua Gemini function-calling, chỉ dùng ba tool đọc ở trên.
+
+```json
+{ "message": "Hôm nay tôi nợ bao nhiêu cục đường?" }
+```
+
+Phản hồi gồm câu trả lời của Agent (văn bản). Guardrail trong `AgentSystemPrompt`: không tư vấn y khoa, không truy cập dữ liệu người khác, không bịa khi thiếu dữ liệu, không sửa rule. Cần **Gemini API key thật** trong `appsettings.Local.json` mới hoạt động; thiếu key sẽ trả lỗi provider theo hợp đồng lỗi chuẩn. Agent MVP **chỉ đọc**, chưa có tool ghi (Phase 6).

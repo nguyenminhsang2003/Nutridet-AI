@@ -48,7 +48,7 @@ namespace nutridet_ai_api.Models
         public string? FailureReason { get; set; }
 
         [Column(TypeName = "timestamp without time zone")]
-        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime CreatedAt { get; set; } = DateTime.MinValue;
 
         [Column(TypeName = "timestamp without time zone")]
         public DateTime? CompletedAt { get; set; }

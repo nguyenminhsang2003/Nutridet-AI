@@ -1,10 +1,14 @@
 export type ScanStatus =
   | 'processing'
+  | 'extracted'
   | 'completed'
   | 'needs_confirmation'
   | 'failed'
   | 'rejected'
   | string;
+
+export type NutritionBasis = 'per100' | 'perServing' | 'wholePack' | 'unknown';
+export type NutritionBasisUnit = 'g' | 'ml' | 'unknown';
 
 export interface NutritionData {
   energyKcal: number | null;
@@ -16,6 +20,33 @@ export interface NutritionData {
   fiberG: number | null;
   sodiumMg: number | null;
   cholesterolMg: number | null;
+  basis: NutritionBasis;
+  basisUnit: NutritionBasisUnit;
+  servingSizeG: number | null;
+  servingSizeMl: number | null;
+  servingsPerContainer: number | null;
+  netWeightG: number | null;
+  netVolumeMl: number | null;
+  sourceBasis?: NutritionBasis;
+  sourceBasisUnit?: NutritionBasisUnit;
+  consumedBasis?: NutritionBasis;
+  consumedAmountG?: number | null;
+  consumedAmountMl?: number | null;
+  consumedServings?: number | null;
+  portionMultiplier?: number | null;
+}
+
+export interface ApiError {
+  code: string;
+  message: string;
+  traceId: string;
+  details: Record<string, string[]> | null;
+}
+
+export interface Profile {
+  userId: number;
+  name: string | null;
+  role: string | null;
 }
 
 export interface ScanProcessingStatus {
@@ -114,13 +145,11 @@ export interface ScanHistoryItem {
 }
 
 export interface PagedScanHistory {
-  items?: ScanHistoryItem[];
+  items: ScanHistoryItem[];
   page: number;
   pageSize: number;
-  totalItems?: number;
+  totalItems: number;
   totalPages: number;
-  listInvoke?: ScanHistoryItem[];
-  total?: number;
 }
 
 export interface ScanHistoryFilter {
@@ -150,4 +179,13 @@ export interface DailyLedger {
   totalWorkoutMinutes: number;
   totalHealthDamageScore: number;
   items: DailyLedgerItem[];
+}
+
+export interface AgentChatRequest {
+  message: string;
+}
+
+export interface AgentChatResponse {
+  reply: string;
+  toolsUsed: string[];
 }

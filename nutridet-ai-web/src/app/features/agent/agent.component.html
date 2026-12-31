@@ -1,0 +1,28 @@
+<section class="agent-page">
+  <h1>Trợ lý dinh dưỡng</h1>
+  <p class="hint">Trợ lý chỉ đọc và giải thích dữ liệu của bạn (sổ nợ, lịch sử, công thức). Không tư vấn y khoa.</p>
+
+  <div class="chat" *ngIf="messages.length > 0">
+    <div *ngFor="let m of messages" class="msg" [class.user]="m.role === 'user'" [class.assistant]="m.role === 'assistant'">
+      <p>{{ m.text }}</p>
+    </div>
+    <p *ngIf="loading" class="typing">Trợ lý đang trả lời...</p>
+  </div>
+
+  <div class="suggestions" *ngIf="messages.length === 0">
+    <button type="button" *ngFor="let s of suggestions" (click)="ask(s)" [disabled]="loading">{{ s }}</button>
+  </div>
+
+  <p *ngIf="error" class="error">{{ error }}</p>
+
+  <form class="composer" (ngSubmit)="ask()">
+    <input
+      type="text"
+      name="message"
+      [(ngModel)]="input"
+      [disabled]="loading"
+      placeholder="Hỏi về sổ nợ, lịch sử scan, hoặc công thức tính điểm..."
+      autocomplete="off" />
+    <button type="submit" [disabled]="loading || !input.trim()">Gửi</button>
+  </form>
+</section>

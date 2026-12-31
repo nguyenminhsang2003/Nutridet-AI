@@ -2,13 +2,14 @@
 using Microsoft.AspNetCore.Mvc;
 using nutridet_ai_api.Application;
 using nutridet_ai_api.DTO;
+using nutridet_ai_api.Infrastructure;
 
 namespace nutridet_ai_api.Controllers
 {
     [ApiController]
     [Route("api/invoke")]
     [Route("api/v1/invoke")]
-    public class InvokeController : ControllerBase
+    public class InvokeController : ApiControllerBase
     {
         private readonly IApplicationFacade _applicationFacade;
         public InvokeController(IApplicationFacade applicationFacade)
@@ -21,19 +22,19 @@ namespace nutridet_ai_api.Controllers
         {
             if (scanImageId <= 0)
             {
-                return BadRequest(new { message = "scanImageId is invalid" });
+                return InvalidArgument("scanImageId is invalid.");
             }
 
             var userIdClaim = User.FindFirst("userId")?.Value;
             if (!int.TryParse(userIdClaim, out var userId) || userId <= 0)
             {
-                return Unauthorized(new { message = "userId is invalid" });
+                return UnauthorizedError("Authenticated user is invalid.");
             }
 
             var invoke = await _applicationFacade.GetHealthInvoiceAsync(scanImageId, userId);
             if (invoke == null)
             {
-                return NotFound(new { message = "invoke is not found" });
+                return NotFoundError("Health invoice was not found.");
             }
 
             return Ok(invoke);
@@ -46,12 +47,12 @@ namespace nutridet_ai_api.Controllers
 
             if (!int.TryParse(userIdClaim, out int userId) || userId <= 0)
             {
-                return Unauthorized(new { message = "userId is invalid" });
+                return UnauthorizedError("Authenticated user is invalid.");
             }
 
             if (filterInvoke.startDate != null && filterInvoke.endDate != null && filterInvoke.startDate > filterInvoke.endDate)
             {
-                return BadRequest(new { message = "startDate is bigger than endDate" });
+                return InvalidArgument("startDate must not be later than endDate.");
             }
 
             var history = await _applicationFacade.GetScanHistoryAsync(
@@ -61,17 +62,7 @@ namespace nutridet_ai_api.Controllers
                 filterInvoke.page,
                 filterInvoke.pageSize);
 
-            // Keep legacy fields temporarily for the current Angular client.
-            return Ok(new
-            {
-                items = history.Items,
-                page = history.Page,
-                pageSize = history.PageSize,
-                totalItems = history.TotalItems,
-                totalPages = history.TotalPages,
-                listInvoke = history.Items,
-                total = history.TotalItems
-            });
+            return Ok(history);
         }
     }
 }

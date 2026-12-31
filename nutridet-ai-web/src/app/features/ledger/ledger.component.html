@@ -31,7 +31,7 @@
     <h2>Những món đã scan</h2>
     <ul>
       <li *ngFor="let item of ledger.items">
-        <span>{{ item.createdAt | date:'shortTime' }}</span>
+        <span>{{ item.createdAt | date:'shortTime':'Asia/Ho_Chi_Minh' }}</span>
         <span>{{ item.nutrition?.sugarG ?? 0 }}g đường</span>
         <span>{{ item.sugarCubes }} viên đường</span>
       </li>

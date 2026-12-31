@@ -2,7 +2,7 @@
 
 PostgreSQL qua EF Core/Npgsql. Khóa chính là `int`, không phải UUID như bản phác thảo đầu tiên.
 
-> Đã đối chiếu với code ngày **29/12/2026**.
+> Đã đối chiếu với code ngày **29/12/2026**, cập nhật migration ngày **31/12/2026** sau khi chạy EF thật.
 
 ## Entity
 
@@ -104,36 +104,41 @@ IsDone             boolean
 - `NutritionVisualRules`: quy đổi nutrient sang hình ảnh trực quan (`Nutrient`, `ReferenceAmount`, `VisualName`).
 - `NutritionExcerciseRules`: quy đổi nutrient sang bài tập (`Nutrient`, `ReferenceAmount`, `Excercise`, `Unit`).
 
-`Nutrient` phải khớp **đúng tên property** của `OutputNutritionDto` (`energyKcal`, `sugarG`, ...), vì code so khớp bằng reflection.
+`Nutrient` phải khớp **đúng tên property** của `OutputNutritionDto` (`energyKcal`, `sugarG`, ...), vì service dùng danh sách field tường minh để quy đổi.
+
+Hai bảng rule được **seed sẵn trong `OnModelCreating` bằng `HasData`** (9 rule visual + 2 rule exercise, `CreatedAt` cố định `2026-12-29`). Database tạo mới qua migration sẽ tự có dữ liệu này, không cần migration seed riêng.
 
 ## Migration
 
-### 20260324010000_AddScanProcessingMetadata
+> **Cập nhật 31/12/2026:** lịch sử migration cũ đã được **gộp về một migration gốc duy nhất**. Trước đó hai migration `AddDebtResults` và `AddScanProcessingMetadata` thiếu `.Designer.cs` nên EF bỏ qua, không bao giờ áp; cộng với snapshot lệch model nên `database update` bị lỗi `PendingModelChangesWarning` rồi `column "ConfidenceStatus" already exists`. Vì DB còn trống (lần đầu chạy), đã xóa toàn bộ migration cũ và sinh lại một `InitialCreate`.
 
-Thêm metadata AI có cấu trúc vào `ScanImages`: `Status`, `AiModel`, `PromptVersion`, `ParsedNutritionJson`, `AssumptionsJson`, `MissingFieldsJson`, `CompletedAt`, `FailureReason` và mở rộng `ConfidenceStatus`.
+### 20261231041254_InitialCreate (hiện hành)
 
-Các dòng cũ nhận status mặc định `completed` cho tương thích ngược. Cần review và backfill trước khi lên production nếu trạng thái thật không rõ.
+Migration gốc duy nhất, dựng toàn bộ schema từ model hiện tại trong một lần:
 
-### 20260324000000_AddDebtResults
+- Tất cả bảng: `Users`, `ScanImages` (đủ cột metadata AI: `Status`, `AiModel`, `PromptVersion`, `ParsedNutritionJson`, `AssumptionsJson`, `MissingFieldsJson`, `ConfidenceStatus(20)`, `FailureReason`, `CompletedAt`), `OutputNutritions`, `DebtResults`, `OutputNutritionVisuals`, `OutputNutritionExcercises`, `NutritionVisualRules`, `NutritionExcerciseRules`.
+- Index: unique `Users.Email` (filter `Email IS NOT NULL`), `ScanImages(UserId, CreatedAt)`, unique `OutputNutritions.ScanImageId`, unique `DebtResults.OutputNutritionId`, `DebtResults.RuleVersion`, index các bảng con.
+- Check-constraint: `CK_NutritionVisualRules_ReferenceAmount_Positive`, `CK_NutritionExcerciseRules_ReferenceAmount_Positive`.
+- Seed dữ liệu rule bằng `HasData` (9 visual + 2 exercise).
 
-Tạo bảng `DebtResults` quan hệ một-một với `OutputNutrition`. Scan lịch sử **không** được tự sinh DebtResult; ứng dụng chỉ rơi về Debt Engine hiện tại khi bản ghi cũ chưa có kết quả lưu sẵn.
+Đã áp thành công vào database `nutridet` (`127.0.0.1:54321`) ngày 31/12/2026.
 
 ### Lưu ý chung
 
-- EF snapshot trong repo là bản lịch sử, **phải regenerate** bằng EF tooling trước khi apply ở môi trường triển khai.
-- Hai migration mới nhất chưa có file `.Designer.cs` đi kèm.
-- Không tự backfill mọi scan cũ thành `completed` nếu chúng không có OutputNutrition.
-- Backup database và chạy thử ở staging trước production.
+- Snapshot EF (`NutridetAiDbContextModelSnapshot.cs`) giờ khớp với `InitialCreate`; từ nay mỗi thay đổi model phải sinh migration mới bằng `dotnet ef migrations add <Tên>`, không sửa snapshot bằng tay.
+- Các migration lịch sử cũ (Feb–Mar 2026 và các migration Dec bị lỗi) không còn trong source nhưng vẫn truy được qua git nếu cần.
+- Khi lên production với DB đã có dữ liệu: **không** dùng lại cách gộp này; phải viết migration incremental và backup + chạy thử staging trước.
 
-## Hiện trạng cần xử lý
+## Hiện trạng schema
 
-Những điểm dưới đây là hiện trạng thật của schema, mỗi mục ứng với một task trong `PROJECT_TASK_PLAN.md`.
+Những điểm dưới đây là hiện trạng thật của schema sau khi chạy `InitialCreate`, mỗi mục ứng với một task trong `PROJECT_TASK_PLAN.md`.
 
-| Vấn đề | Task |
+| Hiện trạng | Task |
 |---|---|
-| `ImageUrl` là `varchar(500)` nên ảnh base64 bị loại bỏ, không ảnh nào được lưu | TASK-14 |
-| Hai bảng rule chưa có seed, database mới cho kết quả rỗng | TASK-17 |
-| `Users.Email` chưa có unique index | TASK-20, TASK-01 |
-| Chưa có index cho `ScanImages(UserId, CreatedAt)` dù history và ledger lọc theo đó | TASK-01 |
-| Toàn bộ cột thời gian là `timestamp without time zone` và code dùng `DateTime.Now`, phụ thuộc múi giờ máy chủ | TASK-16 |
-| `ReferenceAmount` trong bảng rule chưa chặn giá trị 0, trong khi code lấy giá trị dinh dưỡng chia cho nó | TASK-17 |
+| `ImageUrl` lưu URL tương đối tới file trong `wwwroot/scan-images`; base64 không lưu trong DB | TASK-14 |
+| Hai bảng rule được seed bằng `HasData` trong DbContext; DB tạo mới tự có dữ liệu | TASK-17 |
+| Unique index cho `Users.Email` (filter NOT NULL) đã có; DB có dữ liệu duplicate email cũ cần dọn trước khi migrate | TASK-20, TASK-01 |
+| `ScanImages(UserId, CreatedAt)` đã có index phục vụ history và ledger | TASK-01 |
+| MVP dùng `Asia/Ho_Chi_Minh` qua `IClock`; cột timestamp là `timestamp without time zone` | TASK-16 |
+| `ReferenceAmount` được chặn lớn hơn 0 bằng check constraint và service guard | TASK-17 |
+

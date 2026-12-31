@@ -1,32 +1,43 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using nutridet_ai_api.Application;
 using nutridet_ai_api.DTO;
+using nutridet_ai_api.Infrastructure;
+using nutridet_ai_api.Services.IService;
 
 namespace nutridet_ai_api.Controllers
 {
     [ApiController]
     [Route("api/scan-image")]
     [Route("api/v1/scan-image")]
-    public class ScanImageController : ControllerBase
+    public class ScanImageController : ApiControllerBase
     {
         private readonly IApplicationFacade _applicationFacade;
+        private readonly IScanImageStorageService _scanImageStorageService;
+        private readonly IAuditLogger _auditLogger;
 
-        public ScanImageController(IApplicationFacade applicationFacade)
+        public ScanImageController(
+            IApplicationFacade applicationFacade,
+            IScanImageStorageService scanImageStorageService,
+            IAuditLogger auditLogger)
         {
             _applicationFacade = applicationFacade;
+            _scanImageStorageService = scanImageStorageService;
+            _auditLogger = auditLogger;
         }
 
         [Authorize]
+        [EnableRateLimiting("upload")]
         [HttpPost("upload")]
-        public async Task<IActionResult> UploadImage(IFormFile file)
+        public async Task<IActionResult> UploadImage(IFormFile? file, CancellationToken cancellationToken)
         {
             // Validate userId
             var userIdClaim = User.FindFirst("userId")?.Value;
 
             if (!int.TryParse(userIdClaim, out int userId) || userId <= 0)
             {
-                return Unauthorized(new { message = "userId is invalid" });
+                return UnauthorizedError("Authenticated user is invalid.");
             }
 
             const long maxFileSize = 10 * 1024 * 1024;
@@ -34,29 +45,75 @@ namespace nutridet_ai_api.Controllers
 
             if (file == null || file.Length == 0)
             {
-                return BadRequest(new { message = "No file uploaded." });
+                return InvalidArgument("No file uploaded.");
             }
 
             if (file.Length > maxFileSize)
             {
-                return BadRequest(new { message = "Image must be 10 MB or smaller." });
+                return InvalidArgument("Image must be 10 MB or smaller.");
             }
 
             if (string.IsNullOrWhiteSpace(file.ContentType) || !allowedContentTypes.Contains(file.ContentType.ToLowerInvariant()))
             {
-                return BadRequest(new { message = "Only JPEG, PNG and WEBP images are supported." });
+                return InvalidArgument("Only JPEG, PNG and WEBP images are supported.");
             }
 
-            // Convert file to base64 string
+            await using var providerStream = file.OpenReadStream();
             using var memoryStream = new MemoryStream();
-            await file.CopyToAsync(memoryStream);
-            var fileBytes = memoryStream.ToArray();
-            var base64String = Convert.ToBase64String(fileBytes);
+            await providerStream.CopyToAsync(memoryStream, cancellationToken);
+            var imageBytes = memoryStream.ToArray();
+            var base64String = Convert.ToBase64String(imageBytes);
             var imageDataString = $"data:{file.ContentType};base64,{base64String}";
 
-            // Pass base64 string and userId to service
-            var result = await _applicationFacade.ScanFoodAsync(imageDataString, userId);
+            await using var imageStream = new MemoryStream(imageBytes, writable: false);
+            var imageUrl = await _scanImageStorageService.SaveAsync(
+                imageStream,
+                file.ContentType,
+                userId,
+                cancellationToken);
+
+            var result = await _applicationFacade.ScanFoodAsync(
+                imageDataString,
+                userId,
+                cancellationToken,
+                imageUrl);
             return Ok(result);
+        }
+
+        [Authorize]
+        [HttpPost("{scanImageId:int}/retry")]
+        public async Task<IActionResult> Retry(int scanImageId, CancellationToken cancellationToken)
+        {
+            if (scanImageId <= 0)
+            {
+                return InvalidArgument("scanImageId is invalid.");
+            }
+
+            var userIdClaim = User.FindFirst("userId")?.Value;
+            if (!int.TryParse(userIdClaim, out var userId) || userId <= 0)
+            {
+                return UnauthorizedError("Authenticated user is invalid.");
+            }
+
+            try
+            {
+                return Ok(await _applicationFacade.RetryFailedScanAsync(
+                    scanImageId,
+                    userId,
+                    cancellationToken));
+            }
+            catch (ArgumentException ex)
+            {
+                return InvalidArgument(ex.Message);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFoundError(ex.Message);
+            }
+            catch (DomainException ex)
+            {
+                return Error(StatusCodes.Status422UnprocessableEntity, ex.Code, ex.Message);
+            }
         }
 
         [Authorize]
@@ -67,31 +124,32 @@ namespace nutridet_ai_api.Controllers
         {
             if (scanImageId <= 0)
             {
-                return BadRequest(new { message = "scanImageId is invalid" });
+                return InvalidArgument("scanImageId is invalid.");
             }
 
             var userIdClaim = User.FindFirst("userId")?.Value;
             if (!int.TryParse(userIdClaim, out var userId) || userId <= 0)
             {
-                return Unauthorized(new { message = "userId is invalid" });
+                return UnauthorizedError("Authenticated user is invalid.");
             }
 
             try
             {
                 var result = await _applicationFacade.ConfirmNutritionAsync(scanImageId, userId, request);
+                _auditLogger.Record("scan_confirmation", userId, result.Status, new { scanImageId });
                 return Ok(result);
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(new { message = ex.Message });
+                return InvalidArgument(ex.Message);
             }
             catch (KeyNotFoundException ex)
             {
-                return NotFound(new { message = ex.Message });
+                return NotFoundError(ex.Message);
             }
-            catch (InvalidOperationException ex)
+            catch (DomainException ex)
             {
-                return UnprocessableEntity(new { message = ex.Message });
+                return Error(StatusCodes.Status422UnprocessableEntity, ex.Code, ex.Message);
             }
         }
     }

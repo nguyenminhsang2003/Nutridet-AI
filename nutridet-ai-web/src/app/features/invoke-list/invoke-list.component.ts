@@ -3,7 +3,12 @@ import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { NutriDetApiService } from '../../core/services/nutridet-api.service';
+import { ImageUrlService } from '../../core/services/image-url.service';
 import { ScanHistoryFilter, ScanHistoryItem } from '../../core/models/api.models';
+
+export interface DisplayScanHistoryItem extends ScanHistoryItem {
+  resolvedImageUrl: string | null;
+}
 
 @Component({
   selector: 'app-invoke-list',
@@ -14,9 +19,10 @@ import { ScanHistoryFilter, ScanHistoryItem } from '../../core/models/api.models
 })
 export class InvokeListComponent implements OnInit {
   private readonly api = inject(NutriDetApiService);
+  private readonly imageUrl = inject(ImageUrlService);
   private readonly router = inject(Router);
 
-  invokes: ScanHistoryItem[] = [];
+  invokes: DisplayScanHistoryItem[] = [];
   loading = false;
   total = 0;
   totalPages = 0;
@@ -30,8 +36,12 @@ export class InvokeListComponent implements OnInit {
     this.loading = true;
     this.api.getScanHistory(this.filter).subscribe({
       next: (response) => {
-        this.invokes = response.items ?? response.listInvoke ?? [];
-        this.total = response.totalItems ?? response.total ?? 0;
+        const items = response.items ?? [];
+        this.invokes = items.map((item) => ({
+          ...item,
+          resolvedImageUrl: this.imageUrl.resolve(item.imageUrl)
+        }));
+        this.total = response.totalItems ?? 0;
         this.totalPages = response.totalPages ?? 0;
         this.loading = false;
       },
@@ -67,7 +77,7 @@ export class InvokeListComponent implements OnInit {
     }
   }
 
-  getCompletion(item: ScanHistoryItem): number {
+  getCompletion(item: DisplayScanHistoryItem): number {
     if (!item.exercises.length) return 0;
     const done = item.exercises.filter((exercise) => exercise.isDone).length;
     return Math.round((done / item.exercises.length) * 100);

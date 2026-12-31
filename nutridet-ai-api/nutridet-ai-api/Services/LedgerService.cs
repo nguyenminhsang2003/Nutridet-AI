@@ -10,15 +10,18 @@ namespace nutridet_ai_api.Services
         private readonly NutridetAiDbContext _context;
         private readonly IDebtEngineService _debtEngineService;
         private readonly IDebtEngineRuleService _debtEngineRuleService;
+        private readonly IClock _clock;
 
         public LedgerService(
             NutridetAiDbContext context,
             IDebtEngineService debtEngineService,
-            IDebtEngineRuleService debtEngineRuleService)
+            IDebtEngineRuleService debtEngineRuleService,
+            IClock clock)
         {
             _context = context;
             _debtEngineService = debtEngineService;
             _debtEngineRuleService = debtEngineRuleService;
+            _clock = clock;
         }
 
         public async Task<DailyLedgerDto> GetDailyAsync(int userId, DateTime date)
@@ -45,7 +48,7 @@ namespace nutridet_ai_api.Services
 
             var result = new DailyLedgerDto
             {
-                Date = day,
+                Date = _clock.ToDateTimeOffset(day),
                 DebtRuleVersion = _debtEngineRuleService.GetCurrentRule().RuleVersion,
                 ScanCount = scans.Count
             };
@@ -57,18 +60,7 @@ namespace nutridet_ai_api.Services
                     continue;
                 }
 
-                var nutrition = new OutputNutritionDto
-                {
-                    energyKcal = scan.OutputNutrition.EnergyKcal,
-                    carbohydrateG = scan.OutputNutrition.CarbohydrateG,
-                    sugarG = scan.OutputNutrition.SugarG,
-                    proteinG = scan.OutputNutrition.ProteinG,
-                    fatG = scan.OutputNutrition.FatG,
-                    saturatedFatG = scan.OutputNutrition.SaturatedFatG,
-                    fiberG = scan.OutputNutrition.FiberG,
-                    sodiumMg = scan.OutputNutrition.SodiumMg,
-                    cholesterolMg = scan.OutputNutrition.CholesterolMg
-                };
+                var nutrition = NutritionDtoMapper.FromScan(scan);
 
                 var debt = scan.OutputNutrition.DebtResult == null
                     ? await _debtEngineService.CalculateAsync(nutrition)
@@ -90,7 +82,7 @@ namespace nutridet_ai_api.Services
                 result.Items.Add(new DailyLedgerItemDto
                 {
                     ScanImageId = scan.ScanImageId,
-                    CreatedAt = scan.CreatedAt,
+                    CreatedAt = VietnamDateTimeMapper.ToOffset(scan.CreatedAt, _clock),
                     DebtRuleVersion = debt.RuleVersion,
                     Nutrition = nutrition,
                     SugarCubes = debt.SugarCubes,

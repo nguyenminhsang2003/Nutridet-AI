@@ -11,18 +11,18 @@ namespace nutridet_ai_api.Models
 
         [Required]
         [StringLength(50)]
-        public string Nutrient { get; set; }
+        public string Nutrient { get; set; } = string.Empty;
 
         [Column(TypeName = "numeric(10,2)")]
         public decimal ReferenceAmount { get; set; }
 
         [StringLength(50)]
-        public string Excercise { get; set; }
+        public string Excercise { get; set; } = string.Empty;
 
         [StringLength(50)]
-        public string Unit { get; set; }
+        public string Unit { get; set; } = string.Empty;
 
         [Column(TypeName = "timestamp without time zone")] 
-        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime CreatedAt { get; set; } = DateTime.MinValue;
     }
 }

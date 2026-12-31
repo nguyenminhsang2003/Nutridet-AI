@@ -24,7 +24,7 @@ namespace nutridet_ai_api.Models
         public string? Role { get; set; }
 
         [Column(TypeName = "timestamp without time zone")]
-        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime CreatedAt { get; set; } = DateTime.MinValue;
 
         public ICollection<ScanImage> ScanImages { get; set; } = new List<ScanImage>();
     }

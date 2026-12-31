@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { NutriDetApiService } from '../../core/services/nutridet-api.service';
+import { LocalDateService } from '../../core/services/local-date.service';
 import { DailyLedger } from '../../core/models/api.models';
 
 @Component({
@@ -12,8 +13,10 @@ import { DailyLedger } from '../../core/models/api.models';
 })
 export class LedgerComponent implements OnInit {
   private readonly api = inject(NutriDetApiService);
+  private readonly localDate = inject(LocalDateService);
 
   loading = false;
+
   ledger: DailyLedger | null = null;
   error = '';
 
@@ -24,12 +27,7 @@ export class LedgerComponent implements OnInit {
   loadToday(): void {
     this.loading = true;
     this.error = '';
-    const now = new Date();
-    const date = [
-      now.getFullYear(),
-      String(now.getMonth() + 1).padStart(2, '0'),
-      String(now.getDate()).padStart(2, '0')
-    ].join('-');
+    const date = this.localDate.today();
 
     this.api.getDailyLedger(date).subscribe({
       next: (result) => {

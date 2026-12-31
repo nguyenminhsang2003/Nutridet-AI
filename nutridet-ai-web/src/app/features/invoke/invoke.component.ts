@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NutriDetApiService } from '../../core/services/nutridet-api.service';
+import { ImageUrlService } from '../../core/services/image-url.service';
 import { HealthInvoiceDetail, NutritionExercise } from '../../core/models/api.models';
 
 @Component({
@@ -14,6 +15,7 @@ import { HealthInvoiceDetail, NutritionExercise } from '../../core/models/api.mo
 export class InvokeComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(NutriDetApiService);
+  private readonly imageUrl = inject(ImageUrlService);
   private readonly router = inject(Router);
 
   data: HealthInvoiceDetail | null = null;
@@ -30,7 +32,10 @@ export class InvokeComponent implements OnInit {
     this.error = '';
     this.api.getHealthInvoice(scanImageId).subscribe({
       next: (invoice) => {
-        this.data = invoice;
+        this.data = {
+          ...invoice,
+          imageUrl: this.imageUrl.resolve(invoice.imageUrl)
+        };
         this.loading = false;
       },
       error: () => {
@@ -41,8 +46,9 @@ export class InvokeComponent implements OnInit {
   }
 
   changeIsDone(exercise: NutritionExercise): void {
-    this.api.updateExerciseCompletion(exercise).subscribe({
-      next: () => (exercise.isDone = !exercise.isDone),
+    const desiredState = !exercise.isDone;
+    this.api.updateExerciseCompletion(exercise, desiredState).subscribe({
+      next: () => (exercise.isDone = desiredState),
       error: () => (this.error = 'Không thể cập nhật trạng thái bài tập.')
     });
   }

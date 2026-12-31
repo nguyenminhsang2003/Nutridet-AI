@@ -76,6 +76,11 @@ export class ScanComponent {
   submitConfirmation(): void {
     if (!this.result || this.result.status !== 'needs_confirmation') return;
 
+    if (this.confirmationDecision === 'confirm' && !this.isConfirmationNutritionValid()) {
+      this.confirmationError = 'Vui lòng nhập đủ năng lượng, đường và phần thực phẩm đã dùng.';
+      return;
+    }
+
     const request: NutritionConfirmationRequest = {
       decision: this.confirmationDecision,
       nutrition: this.confirmationDecision === 'confirm' ? this.confirmationNutrition : null
@@ -111,11 +116,77 @@ export class ScanComponent {
       saturatedFatG: null,
       fiberG: null,
       sodiumMg: null,
-      cholesterolMg: null
+      cholesterolMg: null,
+      basis: 'unknown',
+      basisUnit: 'unknown',
+      servingSizeG: null,
+      servingSizeMl: null,
+      servingsPerContainer: null,
+      netWeightG: null,
+      netVolumeMl: null,
+      consumedAmountG: null,
+      consumedAmountMl: null,
+      consumedServings: null,
+      sourceBasis: 'unknown',
+      sourceBasisUnit: 'unknown',
+      consumedBasis: 'unknown',
+      portionMultiplier: 1
     };
+  }
+
+  setConfirmationBasis(basis: string): void {
+    if (basis !== 'wholePack' && basis !== 'perServing' && basis !== 'per100') {
+      return;
+    }
+
+    this.confirmationNutrition.basis = basis;
+    this.confirmationNutrition.consumedBasis = 'unknown';
+    this.confirmationNutrition.consumedAmountG = null;
+    this.confirmationNutrition.consumedAmountMl = null;
+    this.confirmationNutrition.consumedServings = null;
+  }
+
+  setConfirmationBasisUnit(unit: string): void {
+    if (unit !== 'g' && unit !== 'ml') {
+      return;
+    }
+
+    this.confirmationNutrition.basisUnit = unit;
+    this.confirmationNutrition.consumedAmountG = null;
+    this.confirmationNutrition.consumedAmountMl = null;
   }
 
   private withNutritionDefaults(nutrition: NutritionData | null): NutritionData {
     return { ...this.emptyNutrition(), ...(nutrition ?? {}) };
+  }
+
+  private isConfirmationNutritionValid(): boolean {
+    const nutrition = this.confirmationNutrition;
+    if (nutrition.energyKcal == null || nutrition.sugarG == null) return false;
+    if (nutrition.basis === 'unknown') return false;
+    const consumedBasis = nutrition.consumedBasis ?? nutrition.basis;
+    if (nutrition.basis === 'per100' && !['per100', 'wholePack'].includes(consumedBasis)) return false;
+    if (nutrition.basis === 'perServing' && !['perServing', 'wholePack'].includes(consumedBasis)) return false;
+    if (nutrition.basis === 'wholePack' && consumedBasis !== 'wholePack') return false;
+    if (consumedBasis === 'wholePack') {
+      if (nutrition.basis === 'per100') {
+        return nutrition.basisUnit === 'g'
+          ? (nutrition.netWeightG ?? 0) > 0
+          : nutrition.basisUnit === 'ml'
+            ? (nutrition.netVolumeMl ?? 0) > 0
+            : false;
+      }
+      if (nutrition.basis === 'perServing') return (nutrition.servingsPerContainer ?? 0) > 0;
+      return true;
+    }
+    if (consumedBasis === 'per100') {
+      return nutrition.basisUnit === 'g'
+        ? (nutrition.consumedAmountG ?? 0) > 0
+        : nutrition.basisUnit === 'ml'
+          ? (nutrition.consumedAmountMl ?? 0) > 0
+          : false;
+    }
+    if (consumedBasis === 'perServing') return (nutrition.consumedServings ?? 0) > 0;
+    return false;
   }
 }

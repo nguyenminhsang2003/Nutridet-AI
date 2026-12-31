@@ -3,7 +3,7 @@ namespace nutridet_ai_api.DTO
     public class HealthInvoiceDetailDto
     {
         public int ScanImageId { get; set; }
-        public DateTime CreatedAt { get; set; }
+        public DateTimeOffset CreatedAt { get; set; }
         public string? ImageUrl { get; set; }
         public string Status { get; set; } = string.Empty;
         public ScanProcessingStatusDto Processing { get; set; } = new();

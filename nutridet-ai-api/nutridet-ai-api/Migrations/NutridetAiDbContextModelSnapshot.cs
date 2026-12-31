@@ -22,6 +22,49 @@ namespace nutridet_ai_api.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("nutridet_ai_api.Models.DebtResult", b =>
+                {
+                    b.Property<int>("DebtResultId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("DebtResultId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("FeedbackLevel")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<decimal>("HealthDamageScore")
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<int>("OutputNutritionId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RuleVersion")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<decimal>("SugarCubes")
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<decimal>("WorkoutMinutes")
+                        .HasColumnType("numeric(10,2)");
+
+                    b.HasKey("DebtResultId");
+
+                    b.HasIndex("OutputNutritionId")
+                        .IsUnique();
+
+                    b.HasIndex("RuleVersion");
+
+                    b.ToTable("DebtResults");
+                });
+
             modelBuilder.Entity("nutridet_ai_api.Models.NutritionExcerciseRule", b =>
                 {
                     b.Property<int>("Id")
@@ -53,7 +96,30 @@ namespace nutridet_ai_api.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("NutritionExcerciseRules");
+                    b.ToTable("NutritionExcerciseRules", t =>
+                        {
+                            t.HasCheckConstraint("CK_NutritionExcerciseRules_ReferenceAmount_Positive", "\"ReferenceAmount\" > 0");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CreatedAt = new DateTime(2026, 12, 29, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Excercise = "Đi bộ nhẹ (ước tính)",
+                            Nutrient = "energyKcal",
+                            ReferenceAmount = 5m,
+                            Unit = "phút"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            CreatedAt = new DateTime(2026, 12, 29, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Excercise = "Vận động (ước tính)",
+                            Nutrient = "sugarG",
+                            ReferenceAmount = 25m,
+                            Unit = "phút"
+                        });
                 });
 
             modelBuilder.Entity("nutridet_ai_api.Models.NutritionVisualRule", b =>
@@ -82,7 +148,84 @@ namespace nutridet_ai_api.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("NutritionVisualRules");
+                    b.ToTable("NutritionVisualRules", t =>
+                        {
+                            t.HasCheckConstraint("CK_NutritionVisualRules_ReferenceAmount_Positive", "\"ReferenceAmount\" > 0");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CreatedAt = new DateTime(2026, 12, 29, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Nutrient = "energyKcal",
+                            ReferenceAmount = 100m,
+                            VisualName = "kcal"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            CreatedAt = new DateTime(2026, 12, 29, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Nutrient = "carbohydrateG",
+                            ReferenceAmount = 10m,
+                            VisualName = "g carbohydrate"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            CreatedAt = new DateTime(2026, 12, 29, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Nutrient = "sugarG",
+                            ReferenceAmount = 4m,
+                            VisualName = "cục đường"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            CreatedAt = new DateTime(2026, 12, 29, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Nutrient = "proteinG",
+                            ReferenceAmount = 10m,
+                            VisualName = "g protein"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            CreatedAt = new DateTime(2026, 12, 29, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Nutrient = "fatG",
+                            ReferenceAmount = 10m,
+                            VisualName = "g chất béo"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            CreatedAt = new DateTime(2026, 12, 29, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Nutrient = "saturatedFatG",
+                            ReferenceAmount = 5m,
+                            VisualName = "g chất béo bão hòa"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            CreatedAt = new DateTime(2026, 12, 29, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Nutrient = "fiberG",
+                            ReferenceAmount = 5m,
+                            VisualName = "g chất xơ"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            CreatedAt = new DateTime(2026, 12, 29, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Nutrient = "sodiumMg",
+                            ReferenceAmount = 500m,
+                            VisualName = "mg natri"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            CreatedAt = new DateTime(2026, 12, 29, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Nutrient = "cholesterolMg",
+                            ReferenceAmount = 100m,
+                            VisualName = "mg cholesterol"
+                        });
                 });
 
             modelBuilder.Entity("nutridet_ai_api.Models.OutputNutrition", b =>
@@ -221,16 +364,30 @@ namespace nutridet_ai_api.Migrations
                     b.Property<decimal?>("AiConfidence")
                         .HasColumnType("numeric(10,2)");
 
+                    b.Property<string>("AiModel")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<string>("AiProvider")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<string>("AssumptionsJson")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp without time zone");
+
                     b.Property<string>("ConfidenceStatus")
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)");
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<string>("ImageUrl")
                         .HasMaxLength(500)
@@ -239,15 +396,30 @@ namespace nutridet_ai_api.Migrations
                     b.Property<bool>("IsDelete")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("MissingFieldsJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ParsedNutritionJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PromptVersion")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<string>("RawTextResponse")
                         .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
 
                     b.Property<int>("UserId")
                         .HasColumnType("integer");
 
                     b.HasKey("ScanImageId");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "CreatedAt");
 
                     b.ToTable("ScanImages");
                 });
@@ -281,7 +453,22 @@ namespace nutridet_ai_api.Migrations
 
                     b.HasKey("UserId");
 
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasFilter("\"Email\" IS NOT NULL");
+
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("nutridet_ai_api.Models.DebtResult", b =>
+                {
+                    b.HasOne("nutridet_ai_api.Models.OutputNutrition", "OutputNutrition")
+                        .WithOne("DebtResult")
+                        .HasForeignKey("nutridet_ai_api.Models.DebtResult", "OutputNutritionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("OutputNutrition");
                 });
 
             modelBuilder.Entity("nutridet_ai_api.Models.OutputNutrition", b =>
@@ -330,6 +517,8 @@ namespace nutridet_ai_api.Migrations
 
             modelBuilder.Entity("nutridet_ai_api.Models.OutputNutrition", b =>
                 {
+                    b.Navigation("DebtResult");
+
                     b.Navigation("OutputNutritionExcercises");
 
                     b.Navigation("OutputNutritionVisuals");
@@ -337,8 +526,7 @@ namespace nutridet_ai_api.Migrations
 
             modelBuilder.Entity("nutridet_ai_api.Models.ScanImage", b =>
                 {
-                    b.Navigation("OutputNutrition")
-                        .IsRequired();
+                    b.Navigation("OutputNutrition");
                 });
 
             modelBuilder.Entity("nutridet_ai_api.Models.User", b =>

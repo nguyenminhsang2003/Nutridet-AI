@@ -3,12 +3,14 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  AgentChatResponse,
   DailyLedger,
   HealthInvoice,
   HealthInvoiceDetail,
   NutritionConfirmationRequest,
   NutritionExercise,
   PagedScanHistory,
+  Profile,
   ScanHistoryFilter
 } from '../models/api.models';
 
@@ -31,6 +33,14 @@ export class NutriDetApiService {
       `${this.apiV1}/scan-image/${scanImageId}/nutrition-confirmation`,
       request
     );
+  }
+
+  getProfile(): Observable<Profile> {
+    return this.http.get<Profile>(`${environment.apiUrl}/profile`);
+  }
+
+  retryScan(scanImageId: number): Observable<HealthInvoice> {
+    return this.http.post<HealthInvoice>(`${this.apiV1}/scan-image/${scanImageId}/retry`, {});
   }
 
   getHealthInvoice(scanImageId: number): Observable<HealthInvoiceDetail> {
@@ -57,10 +67,14 @@ export class NutriDetApiService {
     });
   }
 
-  updateExerciseCompletion(exercise: NutritionExercise): Observable<{ message: string }> {
+  updateExerciseCompletion(exercise: NutritionExercise, isDone: boolean): Observable<{ message: string }> {
     return this.http.patch<{ message: string }>(
       `${this.apiV1}/exercise/${exercise.id}/completion`,
-      {}
+      { isDone }
     );
+  }
+
+  askAgent(message: string): Observable<AgentChatResponse> {
+    return this.http.post<AgentChatResponse>(`${this.apiV1}/agent/chat`, { message });
   }
 }

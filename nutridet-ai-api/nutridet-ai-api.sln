@@ -5,6 +5,8 @@ VisualStudioVersion = 17.14.36203.30 d17.14
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "nutridet-ai-api", "nutridet-ai-api\nutridet-ai-api.csproj", "{2443CEE0-F7E3-4926-ACB8-29B42D8F1336}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "nutridet-ai-api.Tests", "nutridet-ai-api.Tests\nutridet-ai-api.Tests.csproj", "{7F3A9B2C-1D4E-4F5A-8B6C-9D0E1F2A3B4C}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -15,6 +17,10 @@ Global
 		{2443CEE0-F7E3-4926-ACB8-29B42D8F1336}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{2443CEE0-F7E3-4926-ACB8-29B42D8F1336}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{2443CEE0-F7E3-4926-ACB8-29B42D8F1336}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7F3A9B2C-1D4E-4F5A-8B6C-9D0E1F2A3B4C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7F3A9B2C-1D4E-4F5A-8B6C-9D0E1F2A3B4C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7F3A9B2C-1D4E-4F5A-8B6C-9D0E1F2A3B4C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7F3A9B2C-1D4E-4F5A-8B6C-9D0E1F2A3B4C}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

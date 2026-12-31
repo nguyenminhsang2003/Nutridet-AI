@@ -12,22 +12,22 @@ namespace nutridet_ai_api.Models
         public int OutputNutritionId { get; set; }
 
         [MaxLength(50)]
-        public string Nutrient { get; set; }
+        public string Nutrient { get; set; } = string.Empty;
 
         [Column(TypeName = "numeric(10,2)")]
         public decimal? OriginalValue { get; set; }
 
         [MaxLength(100)]
-        public string Excercise { get; set; }
+        public string Excercise { get; set; } = string.Empty;
 
         [Column(TypeName = "numeric(10,2)")]
         public decimal? ExcerciseValue { get; set; }
 
         [StringLength(50)]
-        public string Unit { get; set; }
+        public string Unit { get; set; } = string.Empty;
 
         public bool IsDone { get; set; } = false;
 
-        public OutputNutrition OutputNutrition { get; set; }
+        public OutputNutrition OutputNutrition { get; set; } = null!;
     }
 }

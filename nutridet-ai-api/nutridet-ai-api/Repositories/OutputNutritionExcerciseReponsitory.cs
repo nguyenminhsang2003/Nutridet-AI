@@ -13,7 +13,7 @@ namespace nutridet_ai_api.Repositories
             _context = context;
         }
 
-        public async Task<bool> ChangeIsDoneAsync(int outputNutritionExcerciseId, int userId)
+        public async Task<bool> SetIsDoneAsync(int outputNutritionExcerciseId, int userId, bool isDone)
         {
             var exercise = await _context.OutputNutritionExcercises
                 .Include(x => x.OutputNutrition)
@@ -28,19 +28,14 @@ namespace nutridet_ai_api.Repositories
                 return false;
             }
 
-            exercise.IsDone = !exercise.IsDone;
+            exercise.IsDone = isDone;
             await _context.SaveChangesAsync();
             return true;
         }
 
-        public async Task<OutputNutritionExcercise> GetOutputNutritionExcerciseByIdAsync(int id)
-        {
-            return await _context.OutputNutritionExcercises.FirstOrDefaultAsync(o => o.Id == id);
-        }
-
         public async Task<OutputNutritionExcercise> SaveOutputNutritionExcerciseAsync(OutputNutritionExcercise outputNutritionExcercise)
         {
-            if (outputNutritionExcercise == null) throw new Exception("OutputNutritionExcercise is null");
+            ArgumentNullException.ThrowIfNull(outputNutritionExcercise);
             _context.OutputNutritionExcercises.Add(outputNutritionExcercise);
             await _context.SaveChangesAsync();
             return outputNutritionExcercise;

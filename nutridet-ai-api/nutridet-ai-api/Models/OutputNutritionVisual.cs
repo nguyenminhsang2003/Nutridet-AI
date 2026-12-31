@@ -11,18 +11,18 @@ namespace nutridet_ai_api.Models
         public int OutputNutritionId { get; set; }
 
         [MaxLength(50)]
-        public string Nutrient { get; set; }
+        public string Nutrient { get; set; } = string.Empty;
 
         [Column(TypeName = "numeric(10,2)")]
         public decimal? OriginalValue { get; set; }
 
         [MaxLength(100)]
-        public string VisualName { get; set; }
+        public string VisualName { get; set; } = string.Empty;
 
         [Column(TypeName = "numeric(10,2)")]
         public decimal? VisualValue { get; set; }
 
-        public OutputNutrition OutputNutrition { get; set; }
+        public OutputNutrition OutputNutrition { get; set; } = null!;
 
     }
 }

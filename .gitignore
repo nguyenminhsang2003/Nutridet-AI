@@ -20,6 +20,9 @@
 *.user
 *.suo
 
+# Runtime scan images
+**/wwwroot/scan-images/
+
 # Logs/temp
 *.log
 *.tmp

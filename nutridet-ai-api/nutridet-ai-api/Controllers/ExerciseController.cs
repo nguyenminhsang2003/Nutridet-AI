@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using nutridet_ai_api.DTO;
+using nutridet_ai_api.Infrastructure;
 using nutridet_ai_api.Repositories.IRepositories;
 using nutridet_ai_api.Services.IService;
 
@@ -9,7 +11,7 @@ namespace nutridet_ai_api.Controllers
     [Authorize]
     [Route("api/exercise")]
     [Route("api/v1/exercise")]
-    public class ExerciseController : ControllerBase
+    public class ExerciseController : ApiControllerBase
     {
         private readonly IOutputNutritionExcerciseService _exerciseService;
         private readonly IOutputNutritionRepository _nutritionRepository;
@@ -27,44 +29,56 @@ namespace nutridet_ai_api.Controllers
         {
             if (scanImageId <= 0 || outputNutritionId <= 0)
             {
-                return BadRequest(new { message = "outputNutritionId and scanImageId are invalid" });
+                return InvalidArgument("outputNutritionId and scanImageId are invalid.");
             }
 
             var userIdClaim = User.FindFirst("userId")?.Value;
             if (!int.TryParse(userIdClaim, out var userId) || userId <= 0)
             {
-                return Unauthorized(new { message = "userId is invalid" });
+                return UnauthorizedError("Authenticated user is invalid.");
             }
 
             var nutrition = await _nutritionRepository.GetOutputNutritionsByIdAsync(outputNutritionId, userId);
             if (nutrition == null || nutrition.ScanImageId != scanImageId)
             {
-                return NotFound(new { message = "output nutrition is not found" });
+                return NotFoundError("Output nutrition was not found.");
             }
 
             return Ok(await _exerciseService.CreateExercisesAsync(scanImageId, outputNutritionId, userId));
         }
 
         [HttpPatch("{exerciseId:int}/completion")]
-        public async Task<IActionResult> UpdateCompletion(int exerciseId)
+        public async Task<IActionResult> UpdateCompletion(
+            int exerciseId,
+            [FromBody] ExerciseCompletionRequest request)
         {
             if (exerciseId <= 0)
             {
-                return BadRequest(new { message = "exerciseId is invalid" });
+                return InvalidArgument("exerciseId is invalid.");
+            }
+
+            if (request.IsDone is null)
+            {
+                return InvalidArgument("isDone is required.");
             }
 
             var userIdClaim = User.FindFirst("userId")?.Value;
             if (!int.TryParse(userIdClaim, out var userId) || userId <= 0)
             {
-                return Unauthorized(new { message = "userId is invalid" });
+                return UnauthorizedError("Authenticated user is invalid.");
             }
 
-            if (!await _exerciseService.ChangeIsDoneAsync(exerciseId, userId))
+            if (!await _exerciseService.SetIsDoneAsync(exerciseId, userId, request.IsDone.Value))
             {
-                return NotFound(new { message = "exercise is not found" });
+                return NotFoundError("Exercise was not found.");
             }
 
-            return Ok(new { message = "Exercise completion updated" });
+            return Ok(new
+            {
+                code = "exercise_completion_updated",
+                message = "Exercise completion updated.",
+                traceId = HttpContext.TraceIdentifier
+            });
         }
     }
 }

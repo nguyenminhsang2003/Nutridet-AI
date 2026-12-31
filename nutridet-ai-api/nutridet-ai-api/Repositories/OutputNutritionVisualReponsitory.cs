@@ -12,7 +12,7 @@ namespace nutridet_ai_api.Repositories
         }
         public async Task<OutputNutritionVisual> SaveOutputNutritionVisualAsync(OutputNutritionVisual outputNutritionVisual)
         {
-            if (outputNutritionVisual == null) throw new Exception("OutputNutritionVisual is null"); 
+            ArgumentNullException.ThrowIfNull(outputNutritionVisual);
             _context.OutputNutritionVisuals.Add(outputNutritionVisual);
             await _context.SaveChangesAsync();
             return outputNutritionVisual;
